@@ -119,3 +119,38 @@ describe("the income table's lifetime guarantee", () => {
     expect(late.incomeMonthly.draw ?? 0).toBe(0);
   });
 });
+
+describe("the FIA income (Level Income table)", () => {
+  it("pays the LTC rider's Level Income rate, never doubled, fixed for life", () => {
+    const r = rows(plan({ amountSource: "levelIncome" }));
+    // Andre is 70 in 2034: issue age 70, 0 completed years, 8.3%.
+    const income = 500_000 * 0.083;
+    expect(at(r, 2034).incomeMonthly.draw * 12).toBeCloseTo(income, 6);
+    expect(at(r, 2040).incomeMonthly.draw * 12).toBeCloseTo(income, 6);
+  });
+
+  it("grows the account 8% a year, as a rider account does outside care", () => {
+    const r = rows(plan({ amountSource: "levelIncome" }));
+    const income = 500_000 * 0.083;
+    expect(at(r, 2034).balances.ira).toBeCloseTo(500_000 * 1.08 - income, 4);
+  });
+
+  it("keeps paying after the account is empty", () => {
+    const h = plan({ amountSource: "levelIncome" });
+    h.accounts[0].balance = 10_000;
+    h.incomes.push({
+      id: "extra",
+      label: "Extra",
+      ownerId: "p",
+      kind: "retirementDraw",
+      monthlyAmount: 2_000,
+      growthRate: 0,
+      taxability: "full",
+      drawsFromAccountId: "ira",
+      startYear: 2034,
+    });
+    const late = at(rows(h), 2045);
+    expect(late.balances.ira).toBe(0);
+    expect(late.incomeMonthly.draw * 12).toBeCloseTo(10_000 * 0.083, 6);
+  });
+});

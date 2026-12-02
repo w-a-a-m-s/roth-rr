@@ -201,10 +201,12 @@ export type IncomeGrowthFrom = "today" | "incomeStart";
 
 /**
  * Where an account withdrawal's amount comes from: `entered` (the monthly
- * amount) or `incomeTable` (the source balance times the payout table's rate
- * for the owner's age, see `lib/config/lifeInsurancePayout.ts`).
+ * amount), `incomeTable` (RILA: the source balance times the payout table's
+ * rate for the owner's age, see `lib/config/lifeInsurancePayout.ts`) or
+ * `levelIncome` (FIA: the same, at the LTC rider's Level Income rate, see
+ * `lib/config/ltcRiderLevelIncome.ts`).
  */
-export type IncomeAmountSource = "entered" | "incomeTable";
+export type IncomeAmountSource = "entered" | "incomeTable" | "levelIncome";
 
 export interface IncomeSource {
   id: string;
@@ -241,7 +243,9 @@ export interface IncomeSource {
    * Account-withdrawal kinds only. `incomeTable`: the yearly income is the
    * source account's January balance in the income's first year times the
    * payout table's rate for the owner's age that year, fixed for life (no
-   * growth), and from that year the account grows 8% a year. Missing means
+   * growth), and from that year the account grows 8% a year. `levelIncome`
+   * is the same at the LTC rider's Level Income rate. Both are guaranteed:
+   * they keep paying after the account is empty. Missing means
    * `entered` (`monthlyAmount` and `growthRate` apply).
    */
   amountSource?: IncomeAmountSource;

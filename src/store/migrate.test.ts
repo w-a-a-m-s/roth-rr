@@ -1165,6 +1165,16 @@ describe("migrateHousehold: income table", () => {
     expect(out.incomes[0].amountSource).toBe("incomeTable");
   });
 
+  it("keeps the FIA income table on an account withdrawal", () => {
+    const out = migrateHousehold(
+      household(
+        [],
+        [income({ id: "draw", kind: "retirementDraw", amountSource: "levelIncome" })],
+      ),
+    );
+    expect(out.incomes[0].amountSource).toBe("levelIncome");
+  });
+
   it("drops it from incomes that aren't withdrawals, and bad values", () => {
     const out = migrateHousehold(
       household(

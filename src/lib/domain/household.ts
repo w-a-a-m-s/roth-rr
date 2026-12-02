@@ -534,7 +534,10 @@ export function isWithdrawalIncome(kind: IncomeKind): boolean {
 export function usesIncomeTable(
   income: Pick<IncomeSource, "kind" | "amountSource">,
 ): boolean {
-  return isWithdrawalIncome(income.kind) && income.amountSource === "incomeTable";
+  return (
+    isWithdrawalIncome(income.kind) &&
+    (income.amountSource === "incomeTable" || income.amountSource === "levelIncome")
+  );
 }
 
 /**

@@ -444,7 +444,8 @@ function formatScalar(
     if (value === "taxFree") return "Tax free";
   }
   if (key === "amountSource") {
-    if (value === "incomeTable") return "Income table";
+    if (value === "incomeTable") return "Income table RILA";
+    if (value === "levelIncome") return "Income table FIA";
     if (value === "entered") return "Entered amount";
   }
   if (key === "pensionPayout") {

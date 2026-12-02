@@ -76,6 +76,7 @@ const TYPE_OPTIONS: { value: TypeChoice; label: string }[] = KIND_OPTIONS.flatMa
 const AMOUNT_SOURCE_OPTIONS: { value: IncomeAmountSource; label: string }[] = [
   { value: "entered", label: "Enter an amount" },
   { value: "incomeTable", label: "Income table (by age) RILA" },
+  { value: "levelIncome", label: "Income table (by age) FIA" },
 ];
 
 const TAXABILITY_OPTIONS: { value: Taxability; label: string }[] = [
@@ -345,21 +346,24 @@ function IncomeFields({
         {sourceKinds && !fromLeftover ? (
           <Field
             label="Amount from"
-            help="Enter an amount, or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. The account then grows 8% a year. It's the Joint Life immediate payout column of Transamerica's income withdrawal table (5% under 59)."
+            help="Enter an amount, or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. The account then grows 8% a year. RILA is the Joint Life immediate payout column of Transamerica's income withdrawal table (5% under 59). FIA is the LTC rider's Level Income table (issue age, 0 completed years), never doubled."
           >
             <Select
               value={income.amountSource ?? "entered"}
               onChange={(source) =>
                 updateIncome(income.id, {
-                  amountSource: source === "incomeTable" ? "incomeTable" : undefined,
+                  amountSource:
+                    source === "incomeTable" || source === "levelIncome" ? source : undefined,
                 })
               }
               options={AMOUNT_SOURCE_OPTIONS}
             />
-            <IncomeTableLink
-              className="mt-1"
-              highlightAges={table?.age != null ? [table.age] : []}
-            />
+            {income.amountSource === "levelIncome" ? null : (
+              <IncomeTableLink
+                className="mt-1"
+                highlightAges={table?.age != null ? [table.age] : []}
+              />
+            )}
           </Field>
         ) : null}
         <Field
