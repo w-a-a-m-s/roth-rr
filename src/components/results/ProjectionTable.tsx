@@ -29,7 +29,7 @@ import {
 } from "@/components/results/incomeLabels";
 import { useTopScrollbar } from "@/components/results/useTopScrollbar";
 import { INCOME_TINT_ROW, incomeSourceTint } from "@/components/results/snapshotTable";
-import { MARK_CELL, MarkTag, ageMark, firstRmdYear, type AgeMark } from "@/components/results/AgeMarks";
+import { MARK_CELL, MarkTag, ageMark, careYears, firstRmdYear, type AgeMark } from "@/components/results/AgeMarks";
 import { surplusLabel } from "@/components/results/chartUtils";
 
 function findScrollParent(el: HTMLElement | null): HTMLElement | null {
@@ -477,14 +477,20 @@ function buildSections(
     ...household.people.filter((p) => p.id === primaryId),
     ...household.people.filter((p) => p.id !== primaryId),
   ];
-  const ageLines: LineDef[] = peopleOrdered.map((person) => ({
-    key: `age-${person.id}`,
-    label: peopleOrdered.length === 1 ? "Age" : `${person.name}`,
-    unit: "none",
-    value: (r) => r.ages[person.id],
-    mark: (r) =>
-      ageMark({ retireYear: person.retirementYear, rmdYear: firstRmdYear(person) }, r.calendarYear),
-  }));
+  const ageLines: LineDef[] = peopleOrdered.map((person) => {
+    const marks = {
+      retireYear: person.retirementYear,
+      rmdYear: firstRmdYear(person),
+      careYears: careYears(scenario.rows, person.id),
+    };
+    return {
+      key: `age-${person.id}`,
+      label: peopleOrdered.length === 1 ? "Age" : `${person.name}`,
+      unit: "none",
+      value: (r) => r.ages[person.id],
+      mark: (r) => ageMark(marks, r.calendarYear),
+    };
+  });
 
   const incomeMonthlyChildren = buildIncomeChildren(scenario, household, "mo");
   const incomeYearlyChildren = buildIncomeChildren(scenario, household, "yr");

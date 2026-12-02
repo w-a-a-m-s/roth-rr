@@ -241,7 +241,10 @@ function SnapshotCard({
         {label} · {firstYear}–{lastYear}
         {ageText}
       </div>
-      <MarkLegend className="mb-2 justify-center" />
+      <MarkLegend
+        className="mb-2 justify-center"
+        care={table.ages.some((a) => (a.careYears?.length ?? 0) > 0)}
+      />
       <DualScroll className="pb-1" scrollLeft={startIndex * YEAR_COL}>
         <table
           className="table-fixed border-collapse text-[12.5px] tabular-nums"

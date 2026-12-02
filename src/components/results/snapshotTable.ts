@@ -10,7 +10,7 @@ import {
   LEFTOVER_INVESTMENT_LABEL,
   isLeftoverInvested,
 } from "@/lib/config/defaults";
-import { firstRmdYear } from "@/components/results/AgeMarks";
+import { careYears, firstRmdYear } from "@/components/results/AgeMarks";
 import { countsIrmaaOnly } from "@/lib/engine/otherExpenses";
 import type { ProjectionRow, ScenarioResult } from "@/lib/engine/types";
 import {
@@ -136,6 +136,8 @@ export interface SnapshotAges {
   retireYear?: number;
   /** Calendar year this person's first RMD is due (birth year + RMD age). */
   rmdYear?: number;
+  /** Calendar years this person is in long-term care. */
+  careYears?: number[];
 }
 
 export interface SnapshotTable {
@@ -391,6 +393,7 @@ export function buildSnapshotTable(
       ),
       retireYear: p.retirementYear,
       rmdYear: firstRmdYear(p),
+      careYears: careYears(scenario.rows, p.id),
     };
   });
 

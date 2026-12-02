@@ -168,6 +168,28 @@ describe("buildSnapshotTable", () => {
     expect(table.ages[1].rmdYear).toBe(other.birthYear! + personRmdAge(other)!);
   });
 
+  it("marks no care years outside the Long-term care analysis", () => {
+    expect(table.ages.every((a) => a.careYears?.length === 0)).toBe(true);
+  });
+
+  it("marks each year of a long-term care stay on that person's age row", () => {
+    const main = household.people.find((p) => p.id === primaryId)!;
+    const startAge = 80;
+    const ltc = calculate(household, undefined, {
+      longTermCare: {
+        who: "one",
+        personId: primaryId,
+        careType: "home",
+        inflation: 0.03,
+        periods: [{ personId: primaryId, startAge, years: 3 }],
+      },
+    });
+    const t = buildSnapshotTable(ltc.baseline, household, primaryId, firstYear);
+    const first = main.birthYear! + startAge;
+    expect(t.ages[0].careYears).toEqual([first, first + 1, first + 2]);
+    expect(t.ages[1].careYears).toEqual([]);
+  });
+
   it("keeps an RMD row that only pays later in the projection", () => {
     const rmd = section("income").lines.find((l) => l.key === "inc-rmd:drop-s1");
     expect(rmd).toBeDefined();
