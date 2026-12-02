@@ -681,4 +681,6 @@ and chrome only. The idle last-year tooltip is desktop (`lg+`) only; below
 In the Long-term care analysis, every chart on Graphic view (these two and the
 four retirement analysis charts) shades the years anyone is in care in light
 purple with a "Long-term care years" legend entry (user's request;
-`careYearSpans` in `chartUtils.ts`, `CareShade.tsx`).
+`careYearSpans` in `chartUtils.ts`, `CareShade.tsx`). The Assets after and
+before tax table on Summary marks the same years: purple year and age cells,
+a light purple tint on the amounts.

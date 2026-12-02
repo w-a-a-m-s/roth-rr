@@ -56,4 +56,37 @@ describe("buildAfterTaxAssetsTimelinePoints", () => {
       6,
     );
   });
+
+  it("marks the long-term care years", () => {
+    const household = SAMPLE_HOUSEHOLD;
+    const primaryId = primaryPersonId(household);
+    const person = household.people.find((p) => p.id === primaryId)!;
+    const startAge = 80;
+    const comparison = calculate(household, undefined, {
+      longTermCare: {
+        who: "one",
+        personId: primaryId,
+        careType: "home",
+        inflation: 0.03,
+        periods: [{ personId: primaryId, startAge, years: 2 }],
+      },
+    });
+    const points = buildAfterTaxAssetsTimelinePoints(
+      household,
+      comparison.roth.rows,
+      comparison.baseline.rows,
+      FALLBACK_REFERENCE_DATA,
+      primaryId,
+    );
+    const first = person.birthYear! + startAge;
+    expect(points.filter((p) => p.isCare).map((p) => p.year)).toEqual([first, first + 1]);
+    const plain = buildAfterTaxAssetsTimelinePoints(
+      household,
+      calculate(household).roth.rows,
+      calculate(household).baseline.rows,
+      FALLBACK_REFERENCE_DATA,
+      primaryId,
+    );
+    expect(plain.some((p) => p.isCare)).toBe(false);
+  });
 });

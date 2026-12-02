@@ -11,6 +11,12 @@ import type { ProjectionRow } from "@/lib/engine/types";
 import type { ReferenceData } from "@/lib/externalData/types";
 import { formatCurrency, formatSignedCurrency } from "@/lib/format";
 import { DualScroll } from "@/components/results/DualScroll";
+import { careMonthly } from "@/components/results/incomeLabels";
+import { CARE_SHADE_COLOR } from "@/components/results/chartUtils";
+
+/** Long-term care years: purple year and age cells, a light purple tint on the amounts. */
+const CARE_HEAD = "bg-[#6B4C9A] text-white";
+const CARE_CELL = "bg-[#EFEAF6]";
 
 const STICKY_LABEL =
   "sticky left-0 z-10 min-w-[7.75rem] whitespace-nowrap bg-white px-2 py-1 text-left text-[11px] font-bold text-muted-3";
@@ -25,6 +31,8 @@ export type AfterTaxAssetsTimelinePoint = {
   preTaxNoConversion: number;
   preTaxDelta: number;
   isRmd: boolean;
+  /** Someone is in long-term care this year (the Long-term care analysis). */
+  isCare: boolean;
 };
 
 export function buildAfterTaxAssetsTimelinePoints(
@@ -56,6 +64,7 @@ export function buildAfterTaxAssetsTimelinePoints(
         preTaxNoConversion,
         preTaxDelta: preTaxWithConversion - preTaxNoConversion,
         isRmd: rmdAge != null && row.ages[primaryId] === rmdAge,
+        isCare: careMonthly(baseline.expenseMonthly) > 0,
       },
     ];
   });
@@ -94,6 +103,16 @@ export function AfterTaxAssetsTimeline({
       <h3 className="mb-3 text-[14.5px] font-bold text-foreground">
         Assets after and before tax
       </h3>
+      {points.some((p) => p.isCare) ? (
+        <p className="m-0 mb-2 inline-flex items-center gap-1.5 text-[11.5px] text-muted">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-sm"
+            style={{ backgroundColor: CARE_SHADE_COLOR }}
+            aria-hidden
+          />
+          Long-term care years
+        </p>
+      ) : null}
       <DualScroll className="pb-1">
         <table className="border-collapse text-center text-sm">
           <tbody>
@@ -105,9 +124,11 @@ export function AfterTaxAssetsTimeline({
                 <td
                   key={`age-${point.year}`}
                   className={`min-w-[76px] px-1 py-1 text-[10.5px] font-semibold tabular-nums ${
-                    point.isRmd
-                      ? "bg-warning-bg text-warning-rmd-text"
-                      : "text-muted-2"
+                    point.isCare
+                      ? CARE_HEAD
+                      : point.isRmd
+                        ? "bg-warning-bg text-warning-rmd-text"
+                        : "text-muted-2"
                   }`}
                 >
                   {point.age}
@@ -120,9 +141,11 @@ export function AfterTaxAssetsTimeline({
                 <td
                   key={`year-${point.year}`}
                   className={`min-w-[76px] px-1 py-1 text-[11px] font-bold tabular-nums ${
-                    point.isRmd
-                      ? "bg-warning-bg text-warning-rmd-text"
-                      : "text-muted-3"
+                    point.isCare
+                      ? CARE_HEAD
+                      : point.isRmd
+                        ? "bg-warning-bg text-warning-rmd-text"
+                        : "text-muted-3"
                   }`}
                   title={`${point.year} (${primaryName} age ${point.age})`}
                 >
@@ -247,8 +270,8 @@ function AmountRow({
           <td
             key={`${label}-${point.year}`}
             className={`min-w-[76px] px-1 py-1 text-[12px] font-semibold tabular-nums ${
-              point.isRmd ? "bg-warning-bg" : ""
-            } ${tone ?? (point.isRmd ? "text-warning-rmd-text" : "text-foreground")}`}
+              point.isCare ? CARE_CELL : point.isRmd ? "bg-warning-bg" : ""
+            } ${tone ?? (point.isRmd && !point.isCare ? "text-warning-rmd-text" : "text-foreground")}`}
             title={title(point)}
           >
             {format(amount)}
