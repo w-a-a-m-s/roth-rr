@@ -80,3 +80,42 @@ describe("withdrawals on the income table", () => {
     expect(table).not.toBeCloseTo(entered, 0);
   });
 });
+
+describe("the income table's lifetime guarantee", () => {
+  // A small 403(b): the table pays 6.3% of $10,000 from 70, fixed.
+  function small(draw: Partial<IncomeSource> = {}): Household {
+    const h = plan(draw);
+    h.accounts[0].balance = 10_000;
+    return h;
+  }
+
+  it("keeps paying the full income, taxed, after the account is empty", () => {
+    const h = small();
+    // Empty it fast: a second, entered draw from the same account.
+    h.incomes.push({
+      id: "extra",
+      label: "Extra",
+      ownerId: "p",
+      kind: "retirementDraw",
+      monthlyAmount: 2_000,
+      growthRate: 0,
+      taxability: "full",
+      drawsFromAccountId: "ira",
+      startYear: 2034,
+    });
+    const r = rows(h);
+    const income = 10_000 * 0.063;
+    const late = at(r, 2045);
+    expect(late.balances.ira).toBe(0);
+    expect(late.incomeMonthly.draw * 12).toBeCloseTo(income, 6);
+    expect(late.incomeMonthly.extra ?? 0).toBe(0);
+    expect(late.grossTaxableIncome).toBeGreaterThanOrEqual(income - 1e-6);
+  });
+
+  it("stops an entered draw at an empty account", () => {
+    const h = small({ amountSource: undefined, monthlyAmount: 2_000, growthRate: 0 });
+    const late = at(rows(h), 2045);
+    expect(late.balances.ira).toBe(0);
+    expect(late.incomeMonthly.draw ?? 0).toBe(0);
+  });
+});

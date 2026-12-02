@@ -16,7 +16,8 @@ import {
  * account's January balance (before that year's growth) times the payout
  * table's rate for the owner's age that year: the same table the
  * Survivorship and Long-term care lifetime income uses. It stays that amount
- * for life. From that year the account grows 8% a year instead of its own
+ * for life, and it's guaranteed: once the account is empty `projectScenario`
+ * still pays it in full, taxed like the account's money. From that year the account grows 8% a year instead of its own
  * rate. `projectScenario`, `convertibleTotal` and Empty by RMD all walk it
  * through these helpers.
  */

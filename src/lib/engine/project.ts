@@ -22,6 +22,7 @@ import {
   propertyLandShare,
   propertyPurchaseMonth,
   returnsBasisFirst,
+  usesIncomeTable,
   AFTER_TAX_ACCOUNT_KINDS,
   visibleOneTimeDepreciation,
 } from "@/lib/domain/household";
@@ -1232,16 +1233,21 @@ export function projectScenario(
       const drawnBeforeToday = withdraw * (1 - yearFraction);
       const balBefore = Math.max(0, balances[accId]);
       const take = Math.min(balBefore, withdraw - drawnBeforeToday);
-      if (income.kind === "afterTaxWithdrawal" && take > 0 && balBefore > 0) {
+      // An income-table withdrawal is a guaranteed lifetime income: past what
+      // the balance holds it's still paid in full, taxed like the account's
+      // money (as the Survivorship and Long-term care income is).
+      const guaranteed = usesIncomeTable(income);
+      const paid = guaranteed ? withdraw - drawnBeforeToday : take;
+      if (income.kind === "afterTaxWithdrawal" && paid > 0 && (balBefore > 0 || guaranteed)) {
         const acc = accounts.find((a) => a.id === accId)!;
-        capitalGainsIncome += realizeDraw(acc, take, balBefore).gains;
+        capitalGainsIncome += realizeDraw(acc, take, balBefore, paid).gains;
       }
       balances[accId] -= take;
-      withdrawalTaken[income.id] = drawnBeforeToday + take;
+      withdrawalTaken[income.id] = drawnBeforeToday + paid;
       if (income.kind === "retirementDraw") {
-        drawnByAccount[accId] = (drawnByAccount[accId] ?? 0) + drawnBeforeToday + take;
+        drawnByAccount[accId] = (drawnByAccount[accId] ?? 0) + drawnBeforeToday + paid;
       }
-      if (penalized) earlyDistributions += drawnBeforeToday + take;
+      if (penalized) earlyDistributions += drawnBeforeToday + paid;
     }
     // 2b) The event's fixed income out of each account. Past what the balance
     //     holds it's still paid (guaranteed), taxed like the account's money.
@@ -1357,7 +1363,8 @@ export function projectScenario(
       if (isWithdrawalIncome(income.kind) && !withdrawalHasSource(income, balances))
         continue;
       // Withdrawals contribute only what was actually taken in step 2 (capped at
-      // the source balance). A scheduled draw against an empty account is $0.
+      // the source balance, except an income-table draw, which is guaranteed).
+      // A scheduled draw against an empty account is $0.
       const annual = isWithdrawalIncome(income.kind)
         ? (withdrawalTaken[income.id] ?? 0)
         : incomeMonthlyForYear(income, calendarYear, planStart, todayYear) * 12;

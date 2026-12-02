@@ -155,8 +155,8 @@
     "mortgages": [],
     "businesses": []
   },
-  "commit": "2f76945",
-  "commitDate": "2026-11-24T19:48:37+00:00",
+  "commit": "6f65930",
+  "commitDate": "2026-11-25T21:50:58+00:00",
   "expected": {
     "baseline": {
       "taxesTotal": 215468.2,
@@ -165,16 +165,16 @@
       "inheritanceFinal": 6797141.9
     },
     "roth": {
-      "taxesTotal": 200592.3,
-      "medicareTotal": 69148.8,
+      "taxesTotal": 254049.58,
+      "medicareTotal": 74020.8,
       "afterTaxAssetsAtRmd": 2644567.29,
-      "inheritanceFinal": 7532636.78
+      "inheritanceFinal": 7529268.52
     },
     "deltas": {
-      "taxesTotal": -14875.9,
-      "medicareTotal": 8276.4,
+      "taxesTotal": 38581.38,
+      "medicareTotal": 13148.4,
       "afterTaxAssetsAtRmd": 136664.78,
-      "inheritanceFinal": 735494.87
+      "inheritanceFinal": 732126.62
     }
   }
 }

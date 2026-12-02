@@ -75,7 +75,7 @@ const TYPE_OPTIONS: { value: TypeChoice; label: string }[] = KIND_OPTIONS.flatMa
 
 const AMOUNT_SOURCE_OPTIONS: { value: IncomeAmountSource; label: string }[] = [
   { value: "entered", label: "Enter an amount" },
-  { value: "incomeTable", label: "Income table (by age)" },
+  { value: "incomeTable", label: "Income table (by age) RILA" },
 ];
 
 const TAXABILITY_OPTIONS: { value: Taxability; label: string }[] = [
@@ -345,7 +345,7 @@ function IncomeFields({
         {sourceKinds && !fromLeftover ? (
           <Field
             label="Amount from"
-            help="Enter an amount, or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life. The account then grows 8% a year. It's the Joint Life immediate payout column of Transamerica's income withdrawal table (5% under 59)."
+            help="Enter an amount, or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. The account then grows 8% a year. It's the Joint Life immediate payout column of Transamerica's income withdrawal table (5% under 59)."
           >
             <Select
               value={income.amountSource ?? "entered"}

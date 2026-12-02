@@ -70,6 +70,11 @@ owner's age that year (`config/lifeInsurancePayout.ts`, the Joint Life
 immediate payout column; 5% under 59). It never grows, and `monthlyAmount` /
 `growthRate` / `growthFrom` are ignored. From that year the account grows
 `INCOME_TABLE_GROWTH` (8%) instead of its own rate or market history.
+The income is a guaranteed lifetime income (user's request): once the
+account is empty `projectScenario` keeps paying the full amount, taxed like
+the account's money, as the Survivorship and Long-term care income is.
+`convertibleTotal` and Empty by RMD only walk the balance, which stays at 0.
+The Amount from choice reads "Income table (by age) RILA" (user's request).
 `lib/engine/incomeTable.ts` holds it; `project.ts`, `convertible.ts` and
 `depleteByRmd.ts` all call `fixIncomeTableAmounts` before growth and
 `withdrawalAnnualForYear` for the draw. The Income step shows the rate, the
