@@ -129,10 +129,12 @@ describe("the FIA income (Level Income table)", () => {
     expect(at(r, 2040).incomeMonthly.draw * 12).toBeCloseTo(income, 6);
   });
 
-  it("grows the account 8% a year, as a rider account does outside care", () => {
+  it("grows the account at the LTC rider's 4.875% a year", () => {
     const r = rows(plan({ amountSource: "levelIncome" }));
     const income = 500_000 * 0.083;
-    expect(at(r, 2034).balances.ira).toBeCloseTo(500_000 * 1.08 - income, 4);
+    const end2034 = 500_000 * 1.04875 - income;
+    expect(at(r, 2034).balances.ira).toBeCloseTo(end2034, 4);
+    expect(at(r, 2035).balances.ira).toBeCloseTo(end2034 * 1.04875 - income, 4);
   });
 
   it("keeps paying after the account is empty", () => {

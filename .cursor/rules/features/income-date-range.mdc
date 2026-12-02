@@ -78,9 +78,11 @@ The Amount from choice reads "Income table (by age) RILA" (user's request).
 A second choice, "Income table (by age) FIA" (`amountSource:
 "levelIncome"`, user's request), works the same way but takes its rate from
 the LTC rider's Level Income table (`levelIncomeRate(age, 0)`: issued that
-year, 0 completed years), never doubled, and grows the same 8% as a rider
-account outside care. `usesIncomeTable` covers both and `incomeTableRate`
-picks the table. The "See the income table" link shows only for RILA.
+year, 0 completed years), never doubled, and the account grows the LTC
+rider's 4.875% (`FIA_INCOME_GROWTH` = `LTC_RIDER_GROWTH`, user's call)
+instead of 8%. `usesIncomeTable` covers both, `incomeTableRate` picks the
+table and `incomeTableAccountGrowth` the growth (the lower if one account
+pays both). The "See the income table" link shows only for RILA.
 `lib/engine/incomeTable.ts` holds it; `project.ts`, `convertible.ts` and
 `depleteByRmd.ts` all call `fixIncomeTableAmounts` before growth and
 `withdrawalAnnualForYear` for the draw. The Income step shows the rate, the

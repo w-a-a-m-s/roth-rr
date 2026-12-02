@@ -37,7 +37,7 @@ import {
 import type { ProjectionRow } from "@/lib/engine/types";
 import { projectionStartYear } from "@/lib/engine/project";
 import { runScenario } from "@/lib/engine/runScenario";
-import { INCOME_TABLE_GROWTH, incomeTableRate } from "@/lib/engine/incomeTable";
+import { incomeTableGrowth, incomeTableRate } from "@/lib/engine/incomeTable";
 import { GrowthFromToggle } from "@/components/ui/GrowthFromToggle";
 import { IncomeTableLink } from "@/components/plan/IncomeTable";
 import { SOCIAL_SECURITY_MAX_TAXABLE_SHARE } from "@/lib/config/federalTax";
@@ -188,7 +188,7 @@ function IncomeFields({
   const onTable = usesIncomeTable(income);
   const table = onTable ? incomeTableTerms(household, income, baselineRows) : null;
   const tableRate = table ? formatPercent(table.rate) : "";
-  const tableGrowth = formatPercent(INCOME_TABLE_GROWTH);
+  const tableGrowth = formatPercent(incomeTableGrowth(income));
 
   // Changing the type to a withdrawal kind must also pick a source account.
   // Without this the "From account" select would show the first option while
@@ -346,7 +346,7 @@ function IncomeFields({
         {sourceKinds && !fromLeftover ? (
           <Field
             label="Amount from"
-            help="Enter an amount, or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. The account then grows 8% a year. RILA is the Joint Life immediate payout column of Transamerica's income withdrawal table (5% under 59). FIA is the LTC rider's Level Income table (issue age, 0 completed years), never doubled."
+            help="Enter an amount, or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. RILA: the account then grows 8% a year, and the rate is the Joint Life immediate payout column of Transamerica's income withdrawal table (5% under 59). FIA: the account grows 4.875% a year (the LTC rider's growth), and the rate is the LTC rider's Level Income table (issue age, 0 completed years), never doubled."
           >
             <Select
               value={income.amountSource ?? "entered"}
@@ -420,7 +420,7 @@ function IncomeFields({
         {table ? (
           <Field
             label="Annual growth"
-            help="On the income table the income stays the same every year, and the account it draws from grows 8% a year once the income starts."
+            help="On the income table the income stays the same every year, and the account it draws from grows 8% a year (RILA) or 4.875% (FIA) once the income starts."
           >
             <div className="flex h-9 items-center rounded-md border border-border bg-card px-2.5 text-sm text-muted">
               Account grows {tableGrowth}

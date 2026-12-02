@@ -91,9 +91,8 @@ import {
   usesMarketHistory,
 } from "@/lib/engine/marketHistory";
 import {
-  INCOME_TABLE_GROWTH,
   fixIncomeTableAmounts,
-  incomeTableAccountIds,
+  incomeTableAccountGrowth,
   withdrawalAnnualForYear,
 } from "@/lib/engine/incomeTable";
 import { employmentTax, type EarnedIncome } from "@/lib/engine/employmentTax";
@@ -1134,7 +1133,7 @@ export function projectScenario(
       }
     }
     fixIncomeTableAmounts(household, calendarYear, balances, tableIncome);
-    const tableAccounts = incomeTableAccountIds(household, tableIncome);
+    const tableAccounts = incomeTableAccountGrowth(household, tableIncome);
     const yearFraction = i === 0 ? firstYearGrowth : 1;
     const leftoverBefore = leftover ? balances[leftover.id] : 0;
     for (const acc of accounts) {
@@ -1143,8 +1142,9 @@ export function projectScenario(
         balances[acc.id] *= Math.pow(1 + growth, yearFraction);
         continue;
       }
-      if (tableAccounts.has(acc.id)) {
-        balances[acc.id] *= Math.pow(1 + INCOME_TABLE_GROWTH, yearFraction);
+      const tableGrowth = tableAccounts.get(acc.id);
+      if (tableGrowth != null) {
+        balances[acc.id] *= Math.pow(1 + tableGrowth, yearFraction);
         continue;
       }
       if (!accountGrowsInYear(acc, household.people, calendarYear, planStart)) {

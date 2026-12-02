@@ -1,9 +1,8 @@
 import type { Household } from "@/lib/domain/types";
 import { accountGrowthForYear } from "@/lib/engine/marketHistory";
 import {
-  INCOME_TABLE_GROWTH,
   fixIncomeTableAmounts,
-  incomeTableAccountIds,
+  incomeTableAccountGrowth,
   withdrawalAnnualForYear,
 } from "@/lib/engine/incomeTable";
 import {
@@ -78,11 +77,10 @@ export function depleteByRmdSchedule(
     const calendarYear = start + i;
 
     fixIncomeTableAmounts(household, calendarYear, balances, tableIncome);
-    const tableAccounts = incomeTableAccountIds(household, tableIncome);
+    const tableAccounts = incomeTableAccountGrowth(household, tableIncome);
     for (const acc of retirementAccounts) {
-      const rate = tableAccounts.has(acc.id)
-        ? INCOME_TABLE_GROWTH
-        : accountGrowthForYear(household, acc, i);
+      const rate =
+        tableAccounts.get(acc.id) ?? accountGrowthForYear(household, acc, i);
       balances[acc.id] *= 1 + rate;
     }
 

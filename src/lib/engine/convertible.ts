@@ -1,9 +1,8 @@
 import type { Household } from "@/lib/domain/types";
 import { accountGrowthForYear } from "@/lib/engine/marketHistory";
 import {
-  INCOME_TABLE_GROWTH,
   fixIncomeTableAmounts,
-  incomeTableAccountIds,
+  incomeTableAccountGrowth,
   withdrawalAnnualForYear,
 } from "@/lib/engine/incomeTable";
 import {
@@ -110,10 +109,11 @@ export function convertibleTotal(
     // retirement delay (first growth in the owner's retirement year) and an
     // income-table account's 8%.
     fixIncomeTableAmounts(household, calendarYear, balances, tableIncome);
-    const tableAccounts = incomeTableAccountIds(household, tableIncome);
+    const tableAccounts = incomeTableAccountGrowth(household, tableIncome);
     for (const acc of retirementAccounts) {
-      if (tableAccounts.has(acc.id)) {
-        balances[acc.id] *= 1 + INCOME_TABLE_GROWTH;
+      const tableGrowth = tableAccounts.get(acc.id);
+      if (tableGrowth != null) {
+        balances[acc.id] *= 1 + tableGrowth;
         continue;
       }
       if (!accountGrowsInYear(acc, household.people, calendarYear, start)) {

@@ -155,7 +155,8 @@ Accounts step): `fixed`, `sp500` or `balanced`, on any kind of account.
 Missing follows its group (`accountReturnSource`). The latest change wins:
 picking a group's Returns (`setReturnMode` in the store) clears
 `returnSource` on that group's accounts, and an account changed after keeps
-its own. An account paying an income-table withdrawal grows 8% from the
+its own. An account paying an income-table withdrawal grows 8% (RILA) or
+4.875% (FIA) from the
 income's start whatever its Returns. savings, CDs, annuities,
 DPP / MLP keep their own rates unless tagged. Real estate and businesses
 always keep their own rates, and years before the plan start always use the
@@ -224,7 +225,7 @@ year's return, and tax-deferred, Roth and brokerage accounts on a fixed
 return their own rate plus that year's S&P 500 return minus its average
 (`SP500_MEAN_RETURN`), so they average their own rate. Savings, CDs,
 annuities and DPP / MLP keep their rates; income-table and event accounts
-keep their 8%. Runs use `coverShortfalls`, and a market succeeds when no
+keep their fixed growth (8%, or 4.875% for FIA). Runs use `coverShortfalls`, and a market succeeds when no
 year is short by $1 a month or more through the final age. The UI runs the
 markets in slices of 50 so the page stays responsive. Retirement runs never
 set `marketPath`, so golden cases don't move.
@@ -248,9 +249,12 @@ An account withdrawal on the Income step can take its amount from the income
 table (`amountSource: "incomeTable"`): the account's January balance in the
 income's first year times the payout rate for the owner's age that year
 (`config/lifeInsurancePayout.ts`, Transamerica's Joint Life immediate payout
-column), fixed for life, and the account grows 8% a year from then on. The
-same table pays Survivorship / Long-term care lifetime income and life
-insurance. Details in the income date range feature guide
+column), fixed for life, and the account grows 8% a year from then on
+("Income table (by age) RILA"). "Income table (by age) FIA"
+(`"levelIncome"`) takes the LTC rider's Level Income rate instead, never
+doubled, and the account grows the rider's 4.875%. Both are guaranteed: they
+keep paying after the account is empty. The RILA table also pays Survivorship
+/ Long-term care lifetime income and life insurance. Details in the income date range feature guide
 (`lib/engine/incomeTable.ts`).
 
 ## Net investment income tax (3.8%)

@@ -9,6 +9,7 @@ import {
   lifeInsurancePayoutRate,
 } from "@/lib/config/lifeInsurancePayout";
 import { levelIncomeRate } from "@/lib/config/ltcRiderLevelIncome";
+import { LTC_RIDER_GROWTH } from "@/lib/domain/longTermCare";
 
 /**
  * Account withdrawals on the income table (`amountSource: "incomeTable"`,
@@ -22,13 +23,21 @@ import { levelIncomeRate } from "@/lib/config/ltcRiderLevelIncome";
  * still pays it in full, taxed like the account's money. From that year the account grows 8% a year instead of its own
  * rate. The FIA choice takes its rate from the LTC rider's Level Income
  * table instead (issued that year: the owner's age, 0 completed years), never
- * doubled, and grows the same 8%, as a rider account does outside care.
+ * doubled, and the account grows the LTC rider's 4.875% (`LTC_RIDER_GROWTH`).
  * `projectScenario`, `convertibleTotal` and Empty by RMD all walk it
  * through these helpers.
  */
 
-/** Yearly growth of an account once it pays an income-table income. */
+/** Yearly growth of an account once it pays a RILA income-table income. */
 export const INCOME_TABLE_GROWTH = LIFE_INSURANCE_PROCEEDS_GROWTH;
+
+/** Yearly growth of an account once it pays an FIA income: the LTC rider's. */
+export const FIA_INCOME_GROWTH = LTC_RIDER_GROWTH;
+
+/** The account's yearly growth once this table income pays. */
+export function incomeTableGrowth(income: Pick<IncomeSource, "amountSource">): number {
+  return income.amountSource === "levelIncome" ? FIA_INCOME_GROWTH : INCOME_TABLE_GROWTH;
+}
 
 /** Payout rate for the income's owner in `calendarYear`. */
 export function incomeTableRate(
@@ -64,17 +73,23 @@ export function fixIncomeTableAmounts(
   }
 }
 
-/** Accounts paying a table income that has started: they grow 8% a year. */
-export function incomeTableAccountIds(
+/**
+ * Accounts paying a table income that has started, with their yearly growth:
+ * 8% for RILA, the LTC rider's 4.875% for FIA. An account paying both takes
+ * the lower.
+ */
+export function incomeTableAccountGrowth(
   household: Household,
   fixed: Record<string, number>,
-): Set<string> {
-  const ids = new Set<string>();
+): Map<string, number> {
+  const growth = new Map<string, number>();
   for (const income of household.incomes) {
-    if (fixed[income.id] == null || !income.drawsFromAccountId) continue;
-    ids.add(income.drawsFromAccountId);
+    const accId = income.drawsFromAccountId;
+    if (fixed[income.id] == null || !accId) continue;
+    const rate = incomeTableGrowth(income);
+    growth.set(accId, Math.min(rate, growth.get(accId) ?? rate));
   }
-  return ids;
+  return growth;
 }
 
 /**
