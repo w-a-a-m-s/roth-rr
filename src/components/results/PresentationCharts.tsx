@@ -14,9 +14,11 @@ import type { Household } from "@/lib/domain/types";
 import type { Comparison } from "@/lib/engine/types";
 import {
   CHART_CHROME,
+  careYearSpans,
   chartTooltipProps,
   formatAxisCurrency,
 } from "@/components/results/chartUtils";
+import { CareShadeLegend, careShadeAreas } from "@/components/results/CareShade";
 import {
   INCOME_CATEGORIES,
   INCOME_SOURCE_CATEGORIES,
@@ -62,6 +64,15 @@ export function PresentationCharts({
     () => buildPresentationData(scenario.rows, household, primaryId),
     [scenario.rows, household, primaryId],
   );
+  const careAreas = useMemo(() => {
+    // The bars are by age: shade from the age in a stay's first year to its last.
+    const ageIn = new Map(data.years.map((y) => [y.year, y.age]));
+    return careYearSpans(scenario.rows).flatMap((s) => {
+      const x1 = ageIn.get(s.from);
+      const x2 = ageIn.get(s.to);
+      return x1 == null || x2 == null ? [] : [{ x1, x2 }];
+    });
+  }, [data, scenario.rows]);
   const { years, summary } = data;
   if (years.length === 0) return null;
 
@@ -183,6 +194,7 @@ export function PresentationCharts({
           years={years}
           ageLabel={ageLabel}
           lastAge={lastAge}
+          careAreas={careAreas}
         >
           <p>
             {hasDeposits
@@ -208,6 +220,7 @@ export function PresentationCharts({
           years={years}
           ageLabel={ageLabel}
           lastAge={lastAge}
+          careAreas={careAreas}
         >
           <p>
             Your income before any money comes out of your own accounts.
@@ -223,6 +236,7 @@ export function PresentationCharts({
           years={years}
           ageLabel={ageLabel}
           lastAge={lastAge}
+          careAreas={careAreas}
         >
           <p>
             Those income sources applied against the yearly need. Red is what
@@ -253,6 +267,7 @@ export function PresentationCharts({
           years={years}
           ageLabel={ageLabel}
           lastAge={lastAge}
+          careAreas={careAreas}
         >
           <p>
             {fullyMet ? (
@@ -302,6 +317,7 @@ function ChartPage({
   years,
   ageLabel,
   lastAge,
+  careAreas,
   children,
 }: {
   title: string;
@@ -310,6 +326,8 @@ function ChartPage({
   years: PresentationYear[];
   ageLabel: string;
   lastAge: number;
+  /** Long-term care years to shade, as ages on the x axis. */
+  careAreas: { x1: number; x2: number }[];
   children: ReactNode;
 }) {
   const data = years.map((y) => {
@@ -341,12 +359,14 @@ function ChartPage({
             {s.label}
           </span>
         ))}
+        {careAreas.length > 0 ? <CareShadeLegend /> : null}
       </div>
 
       <div className="mt-2 h-64 w-full sm:h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 16 }} barCategoryGap={1}>
             <CartesianGrid vertical={false} stroke={CHART_CHROME.grid} />
+            {careShadeAreas(careAreas)}
             <XAxis
               dataKey="age"
               tick={{ fill: CHART_CHROME.tick, fontSize: 12 }}

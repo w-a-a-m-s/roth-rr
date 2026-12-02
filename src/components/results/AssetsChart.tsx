@@ -18,9 +18,12 @@ import {
   ASSET_SERIES,
   ASSETS_ALL_COLOR,
   CHART_CHROME,
+  careYearSpans,
   formatAxisCurrency,
+  lineChartSpan,
   totalAssets,
 } from "@/components/results/chartUtils";
+import { CareShadeLegend, careShadeAreas } from "@/components/results/CareShade";
 import { useIdleChartTooltip } from "@/components/results/useIdleChartTooltip";
 
 type Mode = "all" | "breakdown";
@@ -30,7 +33,7 @@ type SeriesKey = (typeof ASSET_SERIES)[number]["key"];
 export function AssetsChart({ rows }: { rows: ProjectionRow[] }) {
   const [mode, setMode] = useState<Mode>("all");
 
-  const { data, visibleSeries } = useMemo(() => {
+  const { data, visibleSeries, careAreas } = useMemo(() => {
     const hasAfterTax = rows.some((r) => r.afterTaxTotal !== 0);
     const hasRealEstate = rows.some((r) => r.realEstateEquity !== 0);
     const visible = ASSET_SERIES.filter((s) => {
@@ -51,7 +54,9 @@ export function AssetsChart({ rows }: { rows: ProjectionRow[] }) {
       return point;
     });
 
-    return { data: points, visibleSeries: visible };
+    const years = rows.map((r) => r.calendarYear);
+    const care = careYearSpans(rows).map((s) => lineChartSpan(s, years));
+    return { data: points, visibleSeries: visible, careAreas: care };
   }, [rows]);
 
   const { chartKey, onMouseLeave, tooltipProps } = useIdleChartTooltip(
@@ -78,6 +83,7 @@ export function AssetsChart({ rows }: { rows: ProjectionRow[] }) {
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke={CHART_CHROME.grid} />
+              {careShadeAreas(careAreas)}
               <XAxis
                 dataKey="year"
                 tick={{ fill: CHART_CHROME.tick, fontSize: 12 }}
@@ -110,6 +116,7 @@ export function AssetsChart({ rows }: { rows: ProjectionRow[] }) {
               onMouseLeave={onMouseLeave}
             >
               <CartesianGrid strokeDasharray="3 3" stroke={CHART_CHROME.grid} />
+              {careShadeAreas(careAreas)}
               <XAxis
                 dataKey="year"
                 tick={{ fill: CHART_CHROME.tick, fontSize: 12 }}
@@ -144,6 +151,12 @@ export function AssetsChart({ rows }: { rows: ProjectionRow[] }) {
           )}
         </ResponsiveContainer>
       </div>
+
+      {careAreas.length > 0 ? (
+        <div className="flex justify-center pt-2">
+          <CareShadeLegend />
+        </div>
+      ) : null}
 
       <div className="flex justify-center pt-3">
         <div className="inline-flex rounded-[9px] bg-segment p-[3px]">

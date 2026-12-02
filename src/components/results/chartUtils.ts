@@ -1,5 +1,6 @@
 import type { ProjectionRow } from "@/lib/engine/types";
 import { formatCurrency } from "@/lib/format";
+import { careMonthly } from "@/components/results/incomeLabels";
 
 /** Compact axis labels: $1.2M, $450k, $12k. */
 export function formatAxisCurrency(value: number): string {
@@ -122,3 +123,43 @@ export const CASHFLOW_SERIES = [
   { key: "deposits", label: "Deposits", color: "#B8791F" },
   { key: "surplus", label: "Surplus", color: "#1C8A5B" },
 ] as const;
+
+/** Long-term care years: the same purple as the "In care" age marks. */
+export const CARE_SHADE_COLOR = "#6B4C9A";
+export const CARE_SHADE_OPACITY = 0.14;
+
+/** A run of consecutive calendar years, inclusive. */
+export interface YearSpan {
+  from: number;
+  to: number;
+}
+
+/**
+ * Runs of years when anyone is in long-term care (the row carries a care
+ * cost). Empty outside the Long-term care analysis.
+ */
+export function careYearSpans(
+  rows: Pick<ProjectionRow, "calendarYear" | "expenseMonthly">[],
+): YearSpan[] {
+  const spans: YearSpan[] = [];
+  for (const row of rows) {
+    if (careMonthly(row.expenseMonthly) <= 0) continue;
+    const last = spans[spans.length - 1];
+    if (last && last.to === row.calendarYear - 1) {
+      last.to = row.calendarYear;
+      continue;
+    }
+    spans.push({ from: row.calendarYear, to: row.calendarYear });
+  }
+  return spans;
+}
+
+/**
+ * Where to shade a span on a line chart, whose years are points: from the
+ * span's first year to the year after it (a year runs to the next point),
+ * or to its own last year when the projection ends there.
+ */
+export function lineChartSpan(span: YearSpan, years: readonly number[]): { x1: number; x2: number } {
+  const next = span.to + 1;
+  return { x1: span.from, x2: years.includes(next) ? next : span.to };
+}

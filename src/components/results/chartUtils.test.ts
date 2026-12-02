@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  careYearSpans,
   chartTooltipProps,
   formatAxisCurrency,
   formatSignedAxisCurrency,
+  lineChartSpan,
   surplusLabel,
   tooltipCurrencyFormatter,
 } from "./chartUtils";
@@ -53,5 +55,36 @@ describe("surplusLabel", () => {
     expect(tooltipCurrencyFormatter(-1200, "Surplus / shortfall")[1]).toBe("Shortfall");
     expect(tooltipCurrencyFormatter(300, "Surplus / shortfall")[1]).toBe("Surplus");
     expect(tooltipCurrencyFormatter(300, "Net income")[1]).toBe("Net income");
+  });
+});
+
+describe("careYearSpans", () => {
+  const row = (calendarYear: number, care: number) => ({
+    calendarYear,
+    expenseMonthly: care > 0 ? { "exp-1": 5_000, "ltc:p1": care } : { "exp-1": 5_000 },
+  });
+
+  it("groups consecutive care years into runs", () => {
+    const rows = [row(2040, 0), row(2041, 6_000), row(2042, 6_000), row(2043, 0), row(2044, 6_000)];
+    expect(careYearSpans(rows)).toEqual([
+      { from: 2041, to: 2042 },
+      { from: 2044, to: 2044 },
+    ]);
+  });
+
+  it("is empty with no care costs", () => {
+    expect(careYearSpans([row(2040, 0), row(2041, 0)])).toEqual([]);
+  });
+});
+
+describe("lineChartSpan", () => {
+  const years = [2040, 2041, 2042, 2043];
+
+  it("runs to the year after the span so a single year still shows", () => {
+    expect(lineChartSpan({ from: 2041, to: 2041 }, years)).toEqual({ x1: 2041, x2: 2042 });
+  });
+
+  it("stops at the last year of the projection", () => {
+    expect(lineChartSpan({ from: 2042, to: 2043 }, years)).toEqual({ x1: 2042, x2: 2043 });
   });
 });

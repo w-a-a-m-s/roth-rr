@@ -14,9 +14,12 @@ import type { ProjectionRow } from "@/lib/engine/types";
 import {
   CASHFLOW_SERIES,
   CHART_CHROME,
+  careYearSpans,
   formatAxisCurrency,
+  lineChartSpan,
   surplusLabel,
 } from "@/components/results/chartUtils";
+import { CareShadeLegend, careShadeAreas } from "@/components/results/CareShade";
 import { useIdleChartTooltip } from "@/components/results/useIdleChartTooltip";
 
 type SeriesKey = (typeof CASHFLOW_SERIES)[number]["key"];
@@ -42,6 +45,11 @@ export function CashflowChart({ rows }: { rows: ProjectionRow[] }) {
       })),
     [rows],
   );
+
+  const careAreas = useMemo(() => {
+    const years = rows.map((r) => r.calendarYear);
+    return careYearSpans(rows).map((s) => lineChartSpan(s, years));
+  }, [rows]);
 
   // Most plans have no deposits: skip the flat zero line and its toggle.
   const series = useMemo(() => {
@@ -78,6 +86,7 @@ export function CashflowChart({ rows }: { rows: ProjectionRow[] }) {
             onMouseLeave={onMouseLeave}
           >
             <CartesianGrid strokeDasharray="3 3" stroke={CHART_CHROME.grid} />
+            {careShadeAreas(careAreas)}
             <XAxis
               dataKey="year"
               tick={{ fill: CHART_CHROME.tick, fontSize: 12 }}
@@ -140,6 +149,7 @@ export function CashflowChart({ rows }: { rows: ProjectionRow[] }) {
             </button>
           );
         })}
+        {careAreas.length > 0 ? <CareShadeLegend className="px-1" /> : null}
       </div>
     </div>
   );
