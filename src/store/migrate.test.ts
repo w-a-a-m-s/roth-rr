@@ -1148,6 +1148,47 @@ describe("migrateHousehold: pension payout", () => {
 });
 
 describe("migrateHousehold: income table", () => {
+  it("keeps a percent-of-value withdrawal and its percent", () => {
+    const out = migrateHousehold(
+      household(
+        [],
+        [
+          income({
+            id: "draw",
+            kind: "retirementDraw",
+            amountSource: "percentOfBalance",
+            withdrawalPercent: 0.045,
+          }),
+        ],
+      ),
+    );
+    expect(out.incomes[0].amountSource).toBe("percentOfBalance");
+    expect(out.incomes[0].withdrawalPercent).toBe(0.045);
+  });
+
+  it("drops the percent from anything that isn't a percent-of-value withdrawal, and bad values", () => {
+    const out = migrateHousehold(
+      household(
+        [],
+        [
+          income({ id: "a", kind: "retirementDraw", withdrawalPercent: 0.05 }),
+          income({ id: "b", kind: "pension", amountSource: "percentOfBalance", withdrawalPercent: 0.05 }),
+          income({
+            id: "c",
+            kind: "retirementDraw",
+            amountSource: "percentOfBalance",
+            withdrawalPercent: -1,
+          }),
+        ],
+      ),
+    );
+    expect(out.incomes[0]).not.toHaveProperty("withdrawalPercent");
+    expect(out.incomes[1]).not.toHaveProperty("amountSource");
+    expect(out.incomes[1]).not.toHaveProperty("withdrawalPercent");
+    expect(out.incomes[2].amountSource).toBe("percentOfBalance");
+    expect(out.incomes[2]).not.toHaveProperty("withdrawalPercent");
+  });
+
   it("leaves an older withdrawal without a source, which reads as the entered amount", () => {
     const out = migrateHousehold(
       household([], [income({ id: "draw", kind: "retirementDraw" })]),

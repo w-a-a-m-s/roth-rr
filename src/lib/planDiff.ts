@@ -147,6 +147,7 @@ const PROPERTY_LABELS: Record<string, string> = {
   growthFrom: "Growth starts",
   drawsFromAccountId: "Draws from account",
   amountSource: "Amount from",
+  withdrawalPercent: "Percent of account value",
   businessId: "From business",
   pensionPayout: "Pension payout",
   disabilityWaitingDays: "Waiting period",
@@ -302,6 +303,7 @@ const PERCENT_KEYS = new Set([
   "loanRate",
   "inflation",
   "growthRate",
+  "withdrawalPercent",
   "retirementFixedRate",
   "rothFixedRate",
   "investmentFixedRate",
@@ -446,6 +448,7 @@ function formatScalar(
   if (key === "amountSource") {
     if (value === "incomeTable") return "Income table RILA";
     if (value === "levelIncome") return "Income table FIA";
+    if (value === "percentOfBalance") return "Percent of account value";
     if (value === "entered") return "Entered amount";
   }
   if (key === "pensionPayout") {

@@ -3,6 +3,8 @@ import {
   incomeMonthlyForYear,
   isIncomeActive,
   usesIncomeTable,
+  usesPercentOfBalance,
+  withdrawalPercent,
 } from "@/lib/domain/household";
 import {
   LIFE_INSURANCE_PROCEEDS_GROWTH,
@@ -26,6 +28,11 @@ import { LTC_RIDER_GROWTH } from "@/lib/domain/longTermCare";
  * doubled, and the account grows the LTC rider's 4.875% (`LTC_RIDER_GROWTH`).
  * `projectScenario`, `convertibleTotal` and Empty by RMD all walk it
  * through these helpers.
+ *
+ * Percent-of-balance withdrawals (`amountSource: "percentOfBalance"`) ride the
+ * same helpers: every year their amount is reset to the January balance times
+ * `withdrawalPercent`. They aren't guaranteed and the account keeps its own
+ * growth, so they never join `incomeTableAccountGrowth`.
  */
 
 /** Yearly growth of an account once it pays a RILA income-table income. */
@@ -52,9 +59,10 @@ export function incomeTableRate(
 }
 
 /**
- * Fix the yearly amount of every table income that starts paying this year.
+ * Fix the yearly amount of every table income that starts paying this year,
+ * and set this year's amount of every percent-of-balance withdrawal.
  * Call it before the year's growth, with this January's balances. `fixed` is
- * updated in place and keeps the amounts for later years.
+ * updated in place and keeps the table amounts for later years.
  */
 export function fixIncomeTableAmounts(
   household: Household,
@@ -63,6 +71,12 @@ export function fixIncomeTableAmounts(
   fixed: Record<string, number>,
 ): void {
   for (const income of household.incomes) {
+    if (usesPercentOfBalance(income)) {
+      const accId = income.drawsFromAccountId;
+      if (!accId || balances[accId] == null) continue;
+      fixed[income.id] = Math.max(0, balances[accId]) * withdrawalPercent(income);
+      continue;
+    }
     if (!usesIncomeTable(income)) continue;
     if (fixed[income.id] != null) continue;
     if (!isIncomeActive(income, calendarYear)) continue;
@@ -86,6 +100,7 @@ export function incomeTableAccountGrowth(
   for (const income of household.incomes) {
     const accId = income.drawsFromAccountId;
     if (fixed[income.id] == null || !accId) continue;
+    if (!usesIncomeTable(income)) continue;
     const rate = incomeTableGrowth(income);
     growth.set(accId, Math.min(rate, growth.get(accId) ?? rate));
   }
@@ -94,7 +109,7 @@ export function incomeTableAccountGrowth(
 
 /**
  * The withdrawal's yearly amount: the fixed table amount for a table income,
- * otherwise the entered monthly amount grown, times 12.
+ * this year's share of the balance for a percent-of-balance one, otherwise the entered monthly amount grown, times 12.
  */
 export function withdrawalAnnualForYear(
   income: IncomeSource,
@@ -103,7 +118,7 @@ export function withdrawalAnnualForYear(
   todayYear: number | undefined,
   fixed: Record<string, number>,
 ): number {
-  if (!usesIncomeTable(income)) {
+  if (!usesIncomeTable(income) && !usesPercentOfBalance(income)) {
     return incomeMonthlyForYear(income, calendarYear, projectionStart, todayYear) * 12;
   }
   if (!isIncomeActive(income, calendarYear)) return 0;

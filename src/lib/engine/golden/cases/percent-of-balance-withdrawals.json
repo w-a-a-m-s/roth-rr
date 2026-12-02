@@ -1,0 +1,134 @@
+{
+  "name": "Percent-of-value IRA and brokerage withdrawals",
+  "strategy": "manual",
+  "note": "Pins calculate() for withdrawals that take a percent of the account's January balance each year (amountSource percentOfBalance), from an IRA and a brokerage account, with a manual conversion schedule.",
+  "household": {
+    "filingStatus": "single",
+    "residenceState": "FL",
+    "people": [
+      {
+        "id": "p1",
+        "name": "Pat",
+        "birthYear": 1960,
+        "retirementYear": 2026
+      }
+    ],
+    "accounts": [
+      {
+        "id": "ret",
+        "label": "IRA",
+        "ownerId": "p1",
+        "kind": "retirementTaxable",
+        "balance": 200000,
+        "growthRate": 0.04,
+        "retirementType": "ira"
+      },
+      {
+        "id": "roth",
+        "label": "Roth",
+        "ownerId": "p1",
+        "kind": "rothTaxFree",
+        "balance": 0,
+        "growthRate": 0.04
+      },
+      {
+        "id": "brk",
+        "label": "Brokerage",
+        "ownerId": "p1",
+        "kind": "investment",
+        "balance": 150000,
+        "growthRate": 0.05,
+        "costBasis": 100000
+      }
+    ],
+    "incomes": [
+      {
+        "id": "pen",
+        "label": "Pension",
+        "ownerId": "p1",
+        "kind": "pension",
+        "monthlyAmount": 2500,
+        "growthRate": 0,
+        "taxability": "full"
+      },
+      {
+        "id": "iradraw",
+        "label": "IRA 4%",
+        "ownerId": "p1",
+        "kind": "retirementDraw",
+        "monthlyAmount": 0,
+        "growthRate": 0,
+        "taxability": "full",
+        "drawsFromAccountId": "ret",
+        "startYear": 2026,
+        "amountSource": "percentOfBalance",
+        "withdrawalPercent": 0.04
+      },
+      {
+        "id": "brkdraw",
+        "label": "Brokerage 5%",
+        "ownerId": "p1",
+        "kind": "afterTaxWithdrawal",
+        "monthlyAmount": 0,
+        "growthRate": 0,
+        "taxability": "full",
+        "drawsFromAccountId": "brk",
+        "startYear": 2027,
+        "amountSource": "percentOfBalance",
+        "withdrawalPercent": 0.05
+      }
+    ],
+    "realEstate": [],
+    "expenses": [
+      {
+        "id": "e",
+        "label": "Living",
+        "amount": 3500,
+        "frequency": "monthly",
+        "growthRate": 0.02
+      }
+    ],
+    "assumptions": {
+      "expenseGrowth": 0,
+      "finalAge": 76
+    },
+    "optimizer": {
+      "strategy": "manual",
+      "manualSchedule": [
+        20000,
+        20000,
+        20000,
+        20000,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "commit": "d88eeb2",
+  "commitDate": "2026-12-02T17:56:52+00:00",
+  "expected": {
+    "baseline": {
+      "taxesTotal": 13220.22,
+      "medicareTotal": 26782.8,
+      "afterTaxAssetsAtRmd": 314471.16,
+      "inheritanceFinal": 314304.23
+    },
+    "roth": {
+      "taxesTotal": 19973.28,
+      "medicareTotal": 26782.8,
+      "afterTaxAssetsAtRmd": 362029.29,
+      "inheritanceFinal": 366315.95
+    },
+    "deltas": {
+      "taxesTotal": 6753.07,
+      "medicareTotal": 0,
+      "afterTaxAssetsAtRmd": 47558.13,
+      "inheritanceFinal": 52011.72
+    }
+  }
+}

@@ -171,3 +171,39 @@ describe("the FIA income (Level Income table)", () => {
     expect(late.incomeMonthly.draw * 12).toBeCloseTo(10_000 * 0.083, 6);
   });
 });
+
+describe("withdrawals as a percent of the account's value", () => {
+  const pct = (p?: number) =>
+    plan({ amountSource: "percentOfBalance", withdrawalPercent: p });
+
+  it("takes the percent of each January balance, so the draw moves with the account", () => {
+    const r = rows(pct(0.04));
+    // 2034: January balance $500,000, 4% out, account keeps its own 5%.
+    const draw2034 = 500_000 * 0.04;
+    expect(at(r, 2034).incomeMonthly.draw * 12).toBeCloseTo(draw2034, 6);
+    const end2034 = 500_000 * 1.05 - draw2034;
+    expect(at(r, 2034).balances.ira).toBeCloseTo(end2034, 4);
+    // 2035 draws 4% of the new January balance.
+    expect(at(r, 2035).incomeMonthly.draw * 12).toBeCloseTo(end2034 * 0.04, 6);
+    expect(at(r, 2035).balances.ira).toBeCloseTo(end2034 * 1.05 - end2034 * 0.04, 4);
+  });
+
+  it("defaults to 4% when no percent is set", () => {
+    const r = rows(pct());
+    expect(at(r, 2034).incomeMonthly.draw * 12).toBeCloseTo(500_000 * 0.04, 6);
+  });
+
+  it("pays nothing before its start year", () => {
+    const h = pct(0.05);
+    h.assumptions.startYear = 2030;
+    const r = rows(h);
+    expect(at(r, 2033).incomeMonthly.draw ?? 0).toBe(0);
+    expect(at(r, 2034).incomeMonthly.draw).toBeGreaterThan(0);
+  });
+
+  it("walks the same draw in the convertible total", () => {
+    const percent = convertibleTotal(pct(0.1));
+    const entered = convertibleTotal(plan({ amountSource: undefined }));
+    expect(percent).toBeLessThan(entered);
+  });
+});

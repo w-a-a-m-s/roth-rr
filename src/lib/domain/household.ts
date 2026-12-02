@@ -540,6 +540,23 @@ export function usesIncomeTable(
   );
 }
 
+/** Yearly share of the balance a new percent-of-balance withdrawal takes. */
+export const DEFAULT_WITHDRAWAL_PERCENT = 0.04;
+
+/** An account withdrawal that takes a share of the account's balance each year. */
+export function usesPercentOfBalance(
+  income: Pick<IncomeSource, "kind" | "amountSource">,
+): boolean {
+  return isWithdrawalIncome(income.kind) && income.amountSource === "percentOfBalance";
+}
+
+/** The yearly share of the balance a percent-of-balance withdrawal takes. */
+export function withdrawalPercent(income: Pick<IncomeSource, "withdrawalPercent">): number {
+  const pct = income.withdrawalPercent;
+  if (pct == null || !Number.isFinite(pct) || pct < 0) return DEFAULT_WITHDRAWAL_PERCENT;
+  return pct;
+}
+
 /**
  * A US tax return covers at most two adults (taxpayer + spouse). Dependents are
  * not modeled as separate retirement "people", so MFJ plans hold exactly two

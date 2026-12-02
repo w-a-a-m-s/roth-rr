@@ -89,6 +89,21 @@ pays both). The "See the income table" link shows only for RILA.
 owner's age, the no-conversion monthly amount and the 8% in a note on the
 card. `migrateHousehold` drops the field from other kinds and bad values.
 
+## Percent of account value (account withdrawals)
+
+A third choice under Amount from, "Percent of account value" (`amountSource:
+"percentOfBalance"`, user's request), takes `withdrawalPercent` (decimal,
+missing means `DEFAULT_WITHDRAWAL_PERCENT`, 4%) of the source account's
+January balance, before that year's growth, every year it's active. So the
+income moves with the account: it's reset each year, not fixed. Unlike the
+income table it's not guaranteed (it stops with an empty account), the account
+keeps its own growth or market history, and `monthlyAmount` / `growthRate` /
+`growthFrom` are ignored. It rides the same helpers: `fixIncomeTableAmounts`
+sets its amount every year (`usesPercentOfBalance`) and
+`withdrawalAnnualForYear` returns it; `incomeTableAccountGrowth` skips it.
+It isn't offered on the leftover money. `migrateHousehold` keeps it on account
+withdrawals and drops `withdrawalPercent` everywhere else or when it's bad.
+
 "See the income table" (`components/plan/IncomeTable.tsx`, rows from
 `incomeTableRows`) opens the whole table by age in a pop-up: under the Amount
 from choice on the Income step, under the Life insurance summary and on the

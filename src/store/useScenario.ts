@@ -51,6 +51,7 @@ import {
   isDisabilityWaitingDays,
   isPensionIncome,
   usesIncomeTable,
+  usesPercentOfBalance,
   applyFilingStatus,
   healAccountJoint,
   healGrowthStart,
@@ -339,7 +340,16 @@ export function migrateHousehold(household: Household): Household {
     }
     // The income table only applies to account withdrawals. Anything else,
     // or a bad value, falls back to the entered amount.
-    if (!usesIncomeTable(inc)) delete inc.amountSource;
+    if (!usesIncomeTable(inc) && !usesPercentOfBalance(inc)) delete inc.amountSource;
+    // The percent only means something on a percent-of-balance withdrawal.
+    if (
+      !usesPercentOfBalance(inc) ||
+      typeof inc.withdrawalPercent !== "number" ||
+      !Number.isFinite(inc.withdrawalPercent) ||
+      inc.withdrawalPercent < 0
+    ) {
+      delete inc.withdrawalPercent;
+    }
     // Disability settings only belong on disability insurance; bad values
     // are dropped so the defaults (90 days, full) apply.
     const isDisability = inc.kind === "disabilityInsurance";

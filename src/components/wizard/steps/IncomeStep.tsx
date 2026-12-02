@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/Field";
 import {
   MoneyInput,
   PercentInput,
+  RateInput,
   Select,
   TextInput,
   YearSelect,
@@ -33,6 +34,9 @@ import {
   isWithdrawalIncome,
   pensionPayout,
   usesIncomeTable,
+  usesPercentOfBalance,
+  withdrawalPercent,
+  DEFAULT_WITHDRAWAL_PERCENT,
 } from "@/lib/domain/household";
 import type { ProjectionRow } from "@/lib/engine/types";
 import { projectionStartYear } from "@/lib/engine/project";
@@ -42,7 +46,7 @@ import { GrowthFromToggle } from "@/components/ui/GrowthFromToggle";
 import { IncomeTableLink } from "@/components/plan/IncomeTable";
 import { SOCIAL_SECURITY_MAX_TAXABLE_SHARE } from "@/lib/config/federalTax";
 import { DEFAULT_INCOME_GROWTH, LEFTOVER_ACCOUNT_ID } from "@/lib/config/defaults";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import { formatCurrency, formatPercent, formatPercentPrecise } from "@/lib/format";
 import { uid } from "@/lib/id";
 import { INCOME_TOUR_STEPS } from "@/lib/onboarding/incomeTour";
 
@@ -77,6 +81,7 @@ const AMOUNT_SOURCE_OPTIONS: { value: IncomeAmountSource; label: string }[] = [
   { value: "entered", label: "Enter an amount" },
   { value: "incomeTable", label: "Income table (by age) RILA" },
   { value: "levelIncome", label: "Income table (by age) FIA" },
+  { value: "percentOfBalance", label: "Percent of account value" },
 ];
 
 const TAXABILITY_OPTIONS: { value: Taxability; label: string }[] = [
@@ -189,6 +194,16 @@ function IncomeFields({
   const table = onTable ? incomeTableTerms(household, income, baselineRows) : null;
   const tableRate = table ? formatPercent(table.rate) : "";
   const tableGrowth = formatPercent(incomeTableGrowth(income));
+  const onPercent = usesPercentOfBalance(income);
+  const percent = withdrawalPercent(income);
+  // First year it pays, read off the no-conversion projection.
+  const percentFirstMonthly = onPercent
+    ? (baselineRows?.find((r) => (r.incomeMonthly[income.id] ?? 0) > 0)?.incomeMonthly[
+        income.id
+      ] ?? null)
+    : null;
+  // Neither table nor percent amounts grow on their own.
+  const derivedAmount = table != null || onPercent;
 
   // Changing the type to a withdrawal kind must also pick a source account.
   // Without this the "From account" select would show the first option while
@@ -229,6 +244,7 @@ function IncomeFields({
       if (income.drawsFromAccountId) patch.drawsFromAccountId = undefined;
       // The income table only applies to account withdrawals.
       if (income.amountSource) patch.amountSource = undefined;
+      if (income.withdrawalPercent != null) patch.withdrawalPercent = undefined;
       updateIncome(income.id, patch);
       return;
     }
@@ -236,7 +252,10 @@ function IncomeFields({
       patch.drawsFromAccountId = source;
       // The income table pays from an account's own balance and growth,
       // which the leftover money doesn't have.
-      if (source === LEFTOVER_ACCOUNT_ID && income.amountSource) patch.amountSource = undefined;
+      if (source === LEFTOVER_ACCOUNT_ID && income.amountSource) {
+        patch.amountSource = undefined;
+        patch.withdrawalPercent = undefined;
+      }
       updateIncome(income.id, patch);
       return;
     }
@@ -275,7 +294,13 @@ function IncomeFields({
                 ? `Income table, ${tableRate} a year${
                     table.monthly != null ? ` (about ${formatCurrency(table.monthly)})` : ""
                   }`
-                : formatCurrency(income.monthlyAmount)
+                : onPercent
+                  ? `${formatPercentPrecise(percent)} of the account a year${
+                      percentFirstMonthly != null
+                        ? ` (about ${formatCurrency(percentFirstMonthly)} at first)`
+                        : ""
+                    }`
+                  : formatCurrency(income.monthlyAmount)
             }
           />
           <ReadStat label="Taxability" value={taxabilityLabel(income)} />
@@ -284,7 +309,9 @@ function IncomeFields({
             value={
               table
                 ? `Income fixed, account grows ${tableGrowth}`
-                : `${formatPercent(income.growthRate)} from ${
+                : onPercent
+                  ? "Moves with the account's balance"
+                  : `${formatPercent(income.growthRate)} from ${
                     incomeGrowthFrom(income) === "today" ? "today" : "its start"
                   }`
             }
@@ -346,19 +373,27 @@ function IncomeFields({
         {sourceKinds && !fromLeftover ? (
           <Field
             label="Amount from"
-            help="Enter an amount, or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. RILA: the account then grows 8% a year, and the rate is the Single Life immediate payout column of Transamerica's income withdrawal table (5% under 59). FIA: the account grows 4.875% a year (the LTC rider's growth), and the rate is the LTC rider's Level Income table (issue age, 0 completed years), never doubled."
+            help="Enter an amount, take a percent of the account's value (every year, that share of the account's balance on January 1, so the income moves with the account and stops when it's empty), or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. RILA: the account then grows 8% a year, and the rate is the Single Life immediate payout column of Transamerica's income withdrawal table (5% under 59). FIA: the account grows 4.875% a year (the LTC rider's growth), and the rate is the LTC rider's Level Income table (issue age, 0 completed years), never doubled."
           >
             <Select
               value={income.amountSource ?? "entered"}
               onChange={(source) =>
                 updateIncome(income.id, {
                   amountSource:
-                    source === "incomeTable" || source === "levelIncome" ? source : undefined,
+                    source === "incomeTable" ||
+                    source === "levelIncome" ||
+                    source === "percentOfBalance"
+                      ? source
+                      : undefined,
+                  withdrawalPercent:
+                    source === "percentOfBalance"
+                      ? (income.withdrawalPercent ?? DEFAULT_WITHDRAWAL_PERCENT)
+                      : undefined,
                 })
               }
               options={AMOUNT_SOURCE_OPTIONS}
             />
-            {income.amountSource === "levelIncome" ? null : (
+            {income.amountSource === "levelIncome" || onPercent ? null : (
               <IncomeTableLink
                 className="mt-1"
                 highlightAges={table?.age != null ? [table.age] : []}
@@ -366,7 +401,19 @@ function IncomeFields({
             )}
           </Field>
         ) : null}
-        <Field
+        {onPercent ? (
+          <Field
+            label="Percent of account value"
+            help="The share of the account's January 1 balance taken each year. The income changes every year with the account, and stops when the account is empty."
+          >
+            <RateInput
+              value={percent}
+              onChange={(withdrawalPercent) =>
+                updateIncome(income.id, { withdrawalPercent })
+              }
+            />
+          </Field>
+        ) : <Field
           label={isDisability ? "Monthly benefit" : "Monthly amount"}
           help={
             isDisability
@@ -386,7 +433,7 @@ function IncomeFields({
               }
             />
           )}
-        </Field>
+        </Field>}
         {income.kind === "socialSecurity" ? (
           <Field
             label="Taxability"
@@ -426,6 +473,15 @@ function IncomeFields({
               Account grows {tableGrowth}
             </div>
           </Field>
+        ) : onPercent ? (
+          <Field
+            label="Annual growth"
+            help="A percent-of-value income grows or shrinks with the account, which keeps its own return."
+          >
+            <div className="flex h-9 items-center rounded-md border border-border bg-card px-2.5 text-sm text-muted">
+              Moves with the account
+            </div>
+          </Field>
         ) : (
           <Field label="Annual growth">
             <PercentInput
@@ -434,7 +490,7 @@ function IncomeFields({
             />
           </Field>
         )}
-        {table ? null : <Field
+        {derivedAmount ? null : <Field
           label="Growth starts"
           help="Today: the amount is in today's dollars (like a Social Security statement or today's salary), and the yearly growth compounds from now, so it has grown by the time the income starts. Income start: the amount is what you'll get in its first year, and growth starts after that."
         >
@@ -543,7 +599,7 @@ function IncomeFields({
                   // The income table pays from an account's own balance and
                   // growth, which the leftover money doesn't have.
                   ...(drawsFromAccountId === LEFTOVER_ACCOUNT_ID && income.amountSource
-                    ? { amountSource: undefined }
+                    ? { amountSource: undefined, withdrawalPercent: undefined }
                     : {}),
                 })
               }
@@ -593,6 +649,16 @@ function IncomeFields({
           for life. Growth: the account grows {tableGrowth} a year from {table.year}.
         </p>
       ) : null}
+      {onPercent ? (
+        <p className="mt-2.5 mb-0 rounded-lg bg-accent-soft px-3 py-2 text-[13px] leading-relaxed text-foreground">
+          <strong>Percent of account value:</strong> takes {formatPercentPrecise(percent)} of the
+          account&apos;s January 1 balance every year
+          {percentFirstMonthly != null
+            ? `, about ${formatCurrency(percentFirstMonthly)}/mo in its first year`
+            : ""}
+          . The amount moves with the account, and the account keeps its own return.
+        </p>
+      ) : null}
     </EntityCard>
   );
 }
@@ -602,7 +668,9 @@ export function IncomeStep() {
   const { addIncome, restoreIncome, discardDeletedIncome } = useScenario();
   const firstOwner = household.people[0]?.id ?? "";
   const refs = useExternalData((s) => s.refs);
-  const anyOnTable = household.incomes.some(usesIncomeTable);
+  const anyOnTable = household.incomes.some(
+    (inc) => usesIncomeTable(inc) || usesPercentOfBalance(inc),
+  );
   // The table's amount depends on the account's balance when the income
   // starts, so it's read off the no-conversion projection.
   const baselineRows = useMemo(

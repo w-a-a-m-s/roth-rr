@@ -204,9 +204,14 @@ export type IncomeGrowthFrom = "today" | "incomeStart";
  * amount), `incomeTable` (RILA: the source balance times the payout table's
  * rate for the owner's age, see `lib/config/lifeInsurancePayout.ts`) or
  * `levelIncome` (FIA: the same, at the LTC rider's Level Income rate, see
- * `lib/config/ltcRiderLevelIncome.ts`).
+ * `lib/config/ltcRiderLevelIncome.ts`) or `percentOfBalance` (each year's
+ * January balance times `withdrawalPercent`).
  */
-export type IncomeAmountSource = "entered" | "incomeTable" | "levelIncome";
+export type IncomeAmountSource =
+  | "entered"
+  | "incomeTable"
+  | "levelIncome"
+  | "percentOfBalance";
 
 export interface IncomeSource {
   id: string;
@@ -247,8 +252,17 @@ export interface IncomeSource {
    * is the same at the LTC rider's Level Income rate. Both are guaranteed:
    * they keep paying after the account is empty. Missing means
    * `entered` (`monthlyAmount` and `growthRate` apply).
+   * `percentOfBalance`: every year the draw is the source account's January
+   * balance (before that year's growth) times `withdrawalPercent`, so it
+   * moves with the account. The account keeps its own growth, and the draw
+   * stops when the account is empty (not guaranteed).
    */
   amountSource?: IncomeAmountSource;
+  /**
+   * `amountSource: "percentOfBalance"` only: the yearly share of the
+   * account's January balance (decimal, e.g. 0.04). Missing means 4%.
+   */
+  withdrawalPercent?: number;
   /**
    * Pension kinds only (`pension`, `militaryPension`). Missing means
    * `lifeOnly`, the default for new and older plans.
