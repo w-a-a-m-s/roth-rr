@@ -248,7 +248,7 @@ does. State tax still uses each state's own `socialSecurityTaxablePct`.
 An account withdrawal on the Income step can take its amount from the income
 table (`amountSource: "incomeTable"`): the account's January balance in the
 income's first year times the payout rate for the owner's age that year
-(`config/lifeInsurancePayout.ts`, Transamerica's Joint Life immediate payout
+(`config/lifeInsurancePayout.ts`, Transamerica's Single Life immediate payout
 column), fixed for life, and the account grows 8% a year from then on
 ("Income table (by age) RILA"). "Income table (by age) FIA"
 (`"levelIncome"`) takes the LTC rider's Level Income rate instead, never

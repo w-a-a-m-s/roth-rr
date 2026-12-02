@@ -54,7 +54,7 @@ function IncomeTable({ highlightAges = [] }: { highlightAges?: number[] }) {
       </table>
       <p className="m-0 mt-3 text-xs text-muted">
         Source: Transamerica Structured Index Advantage Income Annuity, Income
-        Advantage with optional Step-Up Benefit, Joint Life (1.55% fee),
+        Advantage with optional Step-Up Benefit, Single Life (1.45% fee),
         Immediate Payout % (flyer 5182416R1, 10/26). Under 59 we use a flat 5%,
         and past 86 the age 86 rate.
       </p>

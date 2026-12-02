@@ -66,7 +66,7 @@ set `amountSource: "incomeTable"` ("Amount from" on the Income step; missing
 means the entered amount). In its first paying year (its start year, or the
 projection start) the yearly amount is fixed at the source account's January
 balance, before that year's growth, times `lifeInsurancePayoutRate` for the
-owner's age that year (`config/lifeInsurancePayout.ts`, the Joint Life
+owner's age that year (`config/lifeInsurancePayout.ts`, the Single Life
 immediate payout column; 5% under 59). It never grows, and `monthlyAmount` /
 `growthRate` / `growthFrom` are ignored. From that year the account grows
 `INCOME_TABLE_GROWTH` (8%) instead of its own rate or market history.

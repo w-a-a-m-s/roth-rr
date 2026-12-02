@@ -45,15 +45,15 @@ const at = (r: ProjectionRow[], year: number) => r.find((row) => row.calendarYea
 describe("withdrawals on the income table", () => {
   it("pays the January balance times the age rate, fixed for life", () => {
     const r = rows(plan());
-    // Andre is 70 in 2034: 6.3% on the joint life table.
-    const income = 500_000 * 0.063;
+    // Andre is 70 in 2034: 6.8% on the single life table.
+    const income = 500_000 * 0.068;
     expect(at(r, 2034).incomeMonthly.draw * 12).toBeCloseTo(income, 6);
     expect(at(r, 2040).incomeMonthly.draw * 12).toBeCloseTo(income, 6);
   });
 
   it("grows the account 8% a year instead of its own rate", () => {
     const r = rows(plan());
-    const income = 500_000 * 0.063;
+    const income = 500_000 * 0.068;
     const end2034 = 500_000 * 1.08 - income;
     // No RMD yet at 70 (born 1964: 75), so the balance is growth less the draw.
     expect(at(r, 2034).balances.ira).toBeCloseTo(end2034, 4);
@@ -70,8 +70,23 @@ describe("withdrawals on the income table", () => {
     const h = plan({ startYear: undefined });
     h.assumptions.startYear = 2030;
     const r = rows(h);
-    // Andre is 66 in 2030: 5.9%.
-    expect(at(r, 2030).incomeMonthly.draw * 12).toBeCloseTo(500_000 * 0.059, 6);
+    // Andre is 66 in 2030: 6.4%.
+    expect(at(r, 2030).incomeMonthly.draw * 12).toBeCloseTo(500_000 * 0.064, 6);
+  });
+
+  it("pays 6.8% at 70 for a married owner too (the single life column)", () => {
+    // Born 1957, retiring in 2027 with a DROP that stays flat until then.
+    const h = plan({ startYear: undefined });
+    h.filingStatus = "mfj";
+    h.people = [
+      { id: "p", name: "Christine", birthYear: 1957, retirementYear: 2027 },
+      { id: "s", name: "Oswald", birthYear: 1958, retirementYear: 2027 },
+    ];
+    h.accounts = [
+      { id: "ira", label: "DROP", ownerId: "p", kind: "retirementTaxable", balance: 289_349, growthRate: 0.06, retirementType: "drop" },
+    ];
+    const r = rows(h);
+    expect(at(r, 2027).incomeMonthly.draw * 12).toBeCloseTo(289_349 * 0.068, 6);
   });
 
   it("walks the same draw in the convertible total", () => {
@@ -82,7 +97,7 @@ describe("withdrawals on the income table", () => {
 });
 
 describe("the income table's lifetime guarantee", () => {
-  // A small 403(b): the table pays 6.3% of $10,000 from 70, fixed.
+  // A small 403(b): the table pays 6.8% of $10,000 from 70, fixed.
   function small(draw: Partial<IncomeSource> = {}): Household {
     const h = plan(draw);
     h.accounts[0].balance = 10_000;
@@ -104,7 +119,7 @@ describe("the income table's lifetime guarantee", () => {
       startYear: 2034,
     });
     const r = rows(h);
-    const income = 10_000 * 0.063;
+    const income = 10_000 * 0.068;
     const late = at(r, 2045);
     expect(late.balances.ira).toBe(0);
     expect(late.incomeMonthly.draw * 12).toBeCloseTo(income, 6);
