@@ -59,10 +59,11 @@ describe("surplusLabel", () => {
 });
 
 describe("careYearSpans", () => {
-  const row = (calendarYear: number, care: number) => ({
-    calendarYear,
-    expenseMonthly: care > 0 ? { "exp-1": 5_000, "ltc:p1": care } : { "exp-1": 5_000 },
-  });
+  const row = (calendarYear: number, care: number) => {
+    const expenseMonthly: Record<string, number> = { "exp-1": 5_000 };
+    if (care > 0) expenseMonthly["ltc:p1"] = care;
+    return { calendarYear, expenseMonthly };
+  };
 
   it("groups consecutive care years into runs", () => {
     const rows = [row(2040, 0), row(2041, 6_000), row(2042, 6_000), row(2043, 0), row(2044, 6_000)];
