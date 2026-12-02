@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import type { Household } from "@/lib/domain/types";
 import { primaryRmdAge } from "@/lib/domain/rmd";
 import {
@@ -11,6 +12,7 @@ import type { ProjectionRow } from "@/lib/engine/types";
 import type { ReferenceData } from "@/lib/externalData/types";
 import { formatCurrency, formatSignedCurrency } from "@/lib/format";
 import { DualScroll } from "@/components/results/DualScroll";
+import { Select } from "@/components/ui/inputs";
 import { careMonthly } from "@/components/results/incomeLabels";
 import { CARE_SHADE_COLOR } from "@/components/results/chartUtils";
 
@@ -70,6 +72,35 @@ export function buildAfterTaxAssetsTimelinePoints(
   });
 }
 
+/** "Jump to" value for the first long-term care year. */
+const JUMP_CARE = "ltc";
+
+/**
+ * The table's Jump to menu: "Long-term care" first when the plan has care
+ * years, then every year with the main person's age (care years say so).
+ */
+export function jumpOptions(
+  points: Pick<AfterTaxAssetsTimelinePoint, "year" | "age" | "isCare">[],
+): { value: string; label: string }[] {
+  const firstCare = points.find((p) => p.isCare);
+  const years = points.map((p) => {
+    const age = Number.isFinite(p.age) ? ` · age ${p.age}` : "";
+    return { value: String(p.year), label: `${p.year}${age}${p.isCare ? " · care" : ""}` };
+  });
+  if (!firstCare) return years;
+  return [{ value: JUMP_CARE, label: `Long-term care · ${firstCare.year}` }, ...years];
+}
+
+/** The calendar year a Jump to value stands for. */
+export function jumpYear(
+  value: string,
+  points: Pick<AfterTaxAssetsTimelinePoint, "year" | "isCare">[],
+): number | undefined {
+  if (value === JUMP_CARE) return points.find((p) => p.isCare)?.year;
+  const year = Number(value);
+  return Number.isFinite(year) ? year : undefined;
+}
+
 export function AfterTaxAssetsTimeline({
   rothRows,
   baselineRows,
@@ -96,13 +127,39 @@ export function AfterTaxAssetsTimeline({
     primaryId,
   );
 
+  const tableRef = useRef<HTMLTableElement>(null);
+  const [jump, setJump] = useState<string>(String(points[0]?.year ?? ""));
+  const [scrollLeft, setScrollLeft] = useState<number | undefined>(undefined);
+
   if (points.length === 0) return null;
+  const options = jumpOptions(points);
+  const value = options.some((o) => o.value === jump) ? jump : options[0].value;
+
+  const onJump = (next: string) => {
+    setJump(next);
+    const year = jumpYear(next, points);
+    const table = tableRef.current;
+    if (year == null || !table) return;
+    const cell = table.querySelector<HTMLElement>(`[data-year="${year}"]`);
+    const label = table.querySelector<HTMLElement>("th");
+    if (!cell) return;
+    // Put the year right after the sticky label column.
+    setScrollLeft(Math.max(0, cell.offsetLeft - (label?.offsetWidth ?? 0)));
+  };
 
   return (
     <div className="rounded-2xl border border-border bg-white px-5 py-[18px]">
-      <h3 className="mb-3 text-[14.5px] font-bold text-foreground">
-        Assets after and before tax
-      </h3>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="m-0 text-[14.5px] font-bold text-foreground">
+          Assets after and before tax
+        </h3>
+        <div className="flex items-center gap-2 text-[12.5px] font-semibold text-muted-2">
+          <label htmlFor="after-tax-jump">Jump to</label>
+          <span className="w-[230px]">
+            <Select id="after-tax-jump" value={value} onChange={onJump} options={options} />
+          </span>
+        </div>
+      </div>
       {points.some((p) => p.isCare) ? (
         <p className="m-0 mb-2 inline-flex items-center gap-1.5 text-[11.5px] text-muted">
           <span
@@ -113,8 +170,8 @@ export function AfterTaxAssetsTimeline({
           Long-term care years
         </p>
       ) : null}
-      <DualScroll className="pb-1">
-        <table className="border-collapse text-center text-sm">
+      <DualScroll className="pb-1" scrollLeft={scrollLeft}>
+        <table ref={tableRef} className="border-collapse text-center text-sm">
           <tbody>
             <tr>
               <th className={STICKY_LABEL} title={primaryName}>
@@ -140,6 +197,7 @@ export function AfterTaxAssetsTimeline({
               {points.map((point) => (
                 <td
                   key={`year-${point.year}`}
+                  data-year={point.year}
                   className={`min-w-[76px] px-1 py-1 text-[11px] font-bold tabular-nums ${
                     point.isCare
                       ? CARE_HEAD

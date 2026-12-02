@@ -4,7 +4,11 @@ import { calculate } from "@/lib/calculate";
 import { primaryRmdAge } from "@/lib/domain/rmd";
 import { primaryPersonId } from "@/lib/engine/project";
 import { FALLBACK_REFERENCE_DATA } from "@/lib/externalData/fallback";
-import { buildAfterTaxAssetsTimelinePoints } from "./AfterTaxAssetsTimeline";
+import {
+  buildAfterTaxAssetsTimelinePoints,
+  jumpOptions,
+  jumpYear,
+} from "./AfterTaxAssetsTimeline";
 
 describe("buildAfterTaxAssetsTimelinePoints", () => {
   it("pairs with-conversion, no-conversion, and delta for each year", () => {
@@ -88,5 +92,30 @@ describe("buildAfterTaxAssetsTimelinePoints", () => {
       primaryId,
     );
     expect(plain.some((p) => p.isCare)).toBe(false);
+  });
+});
+
+describe("Jump to", () => {
+  const points = [
+    { year: 2041, age: 84, isCare: false },
+    { year: 2042, age: 85, isCare: true },
+    { year: 2043, age: 86, isCare: true },
+  ];
+
+  it("puts Long-term care first and marks the care years", () => {
+    expect(jumpOptions(points)).toEqual([
+      { value: "ltc", label: "Long-term care · 2042" },
+      { value: "2041", label: "2041 · age 84" },
+      { value: "2042", label: "2042 · age 85 · care" },
+      { value: "2043", label: "2043 · age 86 · care" },
+    ]);
+    expect(jumpYear("ltc", points)).toBe(2042);
+    expect(jumpYear("2043", points)).toBe(2043);
+  });
+
+  it("lists only the years with no care", () => {
+    const plain = points.map((p) => ({ ...p, isCare: false }));
+    expect(jumpOptions(plain).map((o) => o.value)).toEqual(["2041", "2042", "2043"]);
+    expect(jumpYear("ltc", plain)).toBeUndefined();
   });
 });

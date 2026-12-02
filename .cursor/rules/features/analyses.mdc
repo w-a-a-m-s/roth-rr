@@ -254,6 +254,9 @@ Survivorship, Disability and Long-term care show only the no-conversion
 scenario (`single` in ResultsView): one snapshot table, no No/With toggles,
 no conversion tax switch, and Summary shows `ScenarioMetrics` (the six totals)
 instead of the comparison cards. Retirement still compares the two.
+Long-term care's Summary drops those cards (user's request): only the
+Leftover money switch and the Assets after and before tax table, whose Jump
+to menu starts with "Long-term care" (the first care year).
 
 ## Long-term care rules (`domain/longTermCare.ts` + `projectScenario`)
 

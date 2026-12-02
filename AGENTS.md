@@ -601,7 +601,9 @@ user asks for a change:
    - **Summary**: the Leftover money switch (user's request), the metric
      cards (no Total impact card, the user removed it; lifetime taxes only; taxes
      before and after the RMD age sit behind a "Show taxes before and after"
-     link), After-tax assets.
+     link), After-tax assets, with a Jump to menu (user's request). Long-term
+     care drops the cards (user's request), and its Jump to starts with
+     "Long-term care".
    - **Graphic view**: Retirement Objective, Income Sources, Income Applied
      and Analysis Results charts, then the Assets and Cash flow charts.
    - **Main in detail analysis**: the Year-by-year table (alone, for

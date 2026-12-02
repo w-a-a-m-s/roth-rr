@@ -305,7 +305,8 @@ export function ResultsView() {
 					<div className="flex justify-end">
 						<LeftoverToggle />
 					</div>
-					{single ? (
+					{/* Long-term care's Summary is the assets table alone (user's request). */}
+					{analysis === 'longTermCare' ? null : single ? (
 						<ScenarioMetrics scenario={comparison.baseline} rmdAge={rmdAge} />
 					) : (
 						<ComparisonMetrics comparison={comparison} rmdAge={rmdAge} />
