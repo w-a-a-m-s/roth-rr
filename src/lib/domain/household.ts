@@ -550,6 +550,26 @@ export function usesPercentOfBalance(
   return isWithdrawalIncome(income.kind) && income.amountSource === "percentOfBalance";
 }
 
+/**
+ * Years an inherited IRA withdrawal pays the account out over (5 or 10), or
+ * null when the income isn't one.
+ */
+export function inheritedIraYears(
+  income: Pick<IncomeSource, "kind" | "amountSource">,
+): number | null {
+  if (!isWithdrawalIncome(income.kind)) return null;
+  if (income.amountSource === "inheritedIra5") return 5;
+  if (income.amountSource === "inheritedIra10") return 10;
+  return null;
+}
+
+/** An account withdrawal that empties an inherited IRA over 5 or 10 years. */
+export function usesInheritedIra(
+  income: Pick<IncomeSource, "kind" | "amountSource">,
+): boolean {
+  return inheritedIraYears(income) != null;
+}
+
 /** The yearly share of the balance a percent-of-balance withdrawal takes. */
 export function withdrawalPercent(income: Pick<IncomeSource, "withdrawalPercent">): number {
   const pct = income.withdrawalPercent;

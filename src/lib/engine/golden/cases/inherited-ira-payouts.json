@@ -1,0 +1,141 @@
+{
+  "name": "Inherited IRAs paid out over 5 and 10 years",
+  "strategy": "manual",
+  "note": "Pins calculate() for inherited IRA withdrawals (amountSource inheritedIra5 / inheritedIra10): level yearly draws, growth included, that empty each account by the end of its 5th or 10th year, alongside the owner's own IRA and a manual conversion schedule.",
+  "household": {
+    "filingStatus": "single",
+    "residenceState": "FL",
+    "people": [
+      {
+        "id": "p1",
+        "name": "Pat",
+        "birthYear": 1960,
+        "retirementYear": 2026
+      }
+    ],
+    "accounts": [
+      {
+        "id": "ret",
+        "label": "IRA",
+        "ownerId": "p1",
+        "kind": "retirementTaxable",
+        "balance": 200000,
+        "growthRate": 0.04,
+        "retirementType": "ira"
+      },
+      {
+        "id": "inh5",
+        "label": "Inherited IRA A",
+        "ownerId": "p1",
+        "kind": "retirementTaxable",
+        "balance": 60000,
+        "growthRate": 0.05,
+        "retirementType": "ira"
+      },
+      {
+        "id": "inh10",
+        "label": "Inherited IRA B",
+        "ownerId": "p1",
+        "kind": "retirementTaxable",
+        "balance": 120000,
+        "growthRate": 0.06,
+        "retirementType": "ira"
+      },
+      {
+        "id": "roth",
+        "label": "Roth",
+        "ownerId": "p1",
+        "kind": "rothTaxFree",
+        "balance": 0,
+        "growthRate": 0.04
+      }
+    ],
+    "incomes": [
+      {
+        "id": "pen",
+        "label": "Pension",
+        "ownerId": "p1",
+        "kind": "pension",
+        "monthlyAmount": 2500,
+        "growthRate": 0,
+        "taxability": "full"
+      },
+      {
+        "id": "inh5draw",
+        "label": "Inherited over 5",
+        "ownerId": "p1",
+        "kind": "retirementDraw",
+        "monthlyAmount": 0,
+        "growthRate": 0,
+        "taxability": "full",
+        "drawsFromAccountId": "inh5",
+        "startYear": 2026,
+        "amountSource": "inheritedIra5"
+      },
+      {
+        "id": "inh10draw",
+        "label": "Inherited over 10",
+        "ownerId": "p1",
+        "kind": "retirementDraw",
+        "monthlyAmount": 0,
+        "growthRate": 0,
+        "taxability": "full",
+        "drawsFromAccountId": "inh10",
+        "startYear": 2027,
+        "amountSource": "inheritedIra10"
+      }
+    ],
+    "realEstate": [],
+    "expenses": [
+      {
+        "id": "e",
+        "label": "Living",
+        "amount": 3500,
+        "frequency": "monthly",
+        "growthRate": 0.02
+      }
+    ],
+    "assumptions": {
+      "expenseGrowth": 0,
+      "finalAge": 76
+    },
+    "optimizer": {
+      "strategy": "manual",
+      "manualSchedule": [
+        20000,
+        20000,
+        20000,
+        20000,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "commit": "29adb5d",
+  "commitDate": "2026-12-02T23:03:48+00:00",
+  "expected": {
+    "baseline": {
+      "taxesTotal": 34041.66,
+      "medicareTotal": 26782.8,
+      "afterTaxAssetsAtRmd": 223267.63,
+      "inheritanceFinal": 213005.27
+    },
+    "roth": {
+      "taxesTotal": 44001.59,
+      "medicareTotal": 26782.8,
+      "afterTaxAssetsAtRmd": 261451.33,
+      "inheritanceFinal": 253246.56
+    },
+    "deltas": {
+      "taxesTotal": 9959.93,
+      "medicareTotal": 0,
+      "afterTaxAssetsAtRmd": 38183.7,
+      "inheritanceFinal": 40241.29
+    }
+  }
+}

@@ -207,3 +207,74 @@ describe("withdrawals as a percent of the account's value", () => {
     expect(percent).toBeLessThan(entered);
   });
 });
+
+describe("inherited IRA paid out over 5 or 10 years", () => {
+  const inherited = (years: 5 | 10) =>
+    plan({ amountSource: years === 5 ? "inheritedIra5" : "inheritedIra10" });
+  // Level draw that empties $500,000 growing 5% a year, growth before the
+  // draw, over n years.
+  const level = (n: number) => {
+    let factor = 0;
+    for (let k = 0; k < n; k++) factor += Math.pow(1.05, -k);
+    return (500_000 * 1.05) / factor;
+  };
+
+  it("empties the account over 5 years with level draws, growth included", () => {
+    const r = rows(inherited(5));
+    const draw = level(5);
+    for (const year of [2034, 2035, 2036, 2037, 2038]) {
+      expect(at(r, year).incomeMonthly.draw * 12).toBeCloseTo(draw, 4);
+    }
+    expect(at(r, 2034).balances.ira).toBeCloseTo(500_000 * 1.05 - draw, 4);
+    expect(at(r, 2038).balances.ira).toBeCloseTo(0, 4);
+    // More than the balance comes out: the growth is paid out too.
+    expect(draw * 5).toBeGreaterThan(500_000);
+    expect(at(r, 2039).incomeMonthly.draw ?? 0).toBe(0);
+  });
+
+  it("empties the account over 10 years, RMDs included", () => {
+    const r = rows(inherited(10));
+    const draw = level(10);
+    expect(at(r, 2034).incomeMonthly.draw * 12).toBeCloseTo(draw, 4);
+    // Andre's RMDs start at 75 in 2039; the draw covers them.
+    expect(at(r, 2041).incomeMonthly.draw * 12).toBeCloseTo(draw, 4);
+    expect(at(r, 2042).balances.ira).toBeGreaterThan(0);
+    expect(at(r, 2043).balances.ira).toBeCloseTo(0, 4);
+    expect(at(r, 2044).incomeMonthly.draw ?? 0).toBe(0);
+  });
+
+  it("counts the years from the income's start year", () => {
+    const h = inherited(5);
+    h.incomes[0].startYear = 2036;
+    const r = rows(h);
+    expect(at(r, 2035).incomeMonthly.draw ?? 0).toBe(0);
+    expect(at(r, 2039).balances.ira).toBeGreaterThan(0);
+    expect(at(r, 2040).balances.ira).toBeCloseTo(0, 4);
+  });
+
+  it("still empties on schedule when a conversion takes part of it", () => {
+    const h = inherited(5);
+    const schedule = new Array(projectionYears(h)).fill(0);
+    schedule[1] = 100_000;
+    const r = projectScenario(h, schedule);
+    expect(at(r, 2038).balances.ira).toBeCloseTo(0, 4);
+    expect(at(r, 2036).incomeMonthly.draw * 12).toBeLessThan(level(5));
+  });
+
+  it("pays before 59½ without the 10% penalty, even with early withdrawals off", () => {
+    const h = inherited(5);
+    h.assumptions.startYear = 2020;
+    h.incomes[0].startYear = 2020;
+    const r = rows(h);
+    // Andre is 56 in 2020.
+    expect(at(r, 2020).incomeMonthly.draw).toBeGreaterThan(0);
+    expect(at(r, 2020).earlyWithdrawalPenalty ?? 0).toBe(0);
+    expect(at(r, 2024).balances.ira).toBeCloseTo(0, 4);
+  });
+
+  it("walks the same draws in the convertible total", () => {
+    expect(convertibleTotal(inherited(5))).toBeLessThan(
+      convertibleTotal(plan({ amountSource: undefined })),
+    );
+  });
+});

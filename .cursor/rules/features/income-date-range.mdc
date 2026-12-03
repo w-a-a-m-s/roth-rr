@@ -104,6 +104,26 @@ sets its amount every year (`usesPercentOfBalance`) and
 It isn't offered on the leftover money. `migrateHousehold` keeps it on account
 withdrawals and drops `withdrawalPercent` everywhere else or when it's bad.
 
+## Inherited IRA over 5 or 10 years (account withdrawals)
+
+Two more Amount from choices, "Inherited IRA over 5 years" and "Inherited IRA
+over 10 years" (`amountSource: "inheritedIra5"` / `"inheritedIra10"`, user's
+request), pay the source account out over that many years from the income's
+`startYear` (or the projection start). `fixInheritedIraAmounts`
+(`lib/engine/incomeTable.ts`) runs after the year's growth and before the
+draws (in `projectScenario`, `convertibleTotal` and Empty by RMD) and sets the
+level yearly draw that empties what's left by the end of the last year,
+discounting the later draws at the account's own `growthRate`, so the growth
+is paid out too. It's refigured every year from the real balance, so market
+history or a conversion only moves the later draws, and the last year takes
+everything left. Year 0 sizes it for the share of the year still ahead
+(`firstYearGrowthFraction`). Outside its years it pays nothing;
+`monthlyAmount` / `growthRate` / `growthFrom` are ignored, and an earlier
+`endYear` still stops it. Its draws never owe the 10% early withdrawal penalty
+(the original owner's death is an exception), so they also run when
+"Withdrawals before 59½" is off. `migrateHousehold` keeps it on account
+withdrawals only.
+
 "See the income table" (`components/plan/IncomeTable.tsx`, rows from
 `incomeTableRows`) opens the whole table by age in a pop-up: under the Amount
 from choice on the Income step, under the Life insurance summary and on the

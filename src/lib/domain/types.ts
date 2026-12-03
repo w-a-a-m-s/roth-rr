@@ -205,13 +205,17 @@ export type IncomeGrowthFrom = "today" | "incomeStart";
  * rate for the owner's age, see `lib/config/lifeInsurancePayout.ts`) or
  * `levelIncome` (FIA: the same, at the LTC rider's Level Income rate, see
  * `lib/config/ltcRiderLevelIncome.ts`) or `percentOfBalance` (each year's
- * January balance times `withdrawalPercent`).
+ * January balance times `withdrawalPercent`), or `inheritedIra5` /
+ * `inheritedIra10` (an inherited IRA paid out in level yearly draws that
+ * empty the account, growth included, by the end of its 5th or 10th year).
  */
 export type IncomeAmountSource =
   | "entered"
   | "incomeTable"
   | "levelIncome"
-  | "percentOfBalance";
+  | "percentOfBalance"
+  | "inheritedIra5"
+  | "inheritedIra10";
 
 export interface IncomeSource {
   id: string;
@@ -256,6 +260,10 @@ export interface IncomeSource {
    * balance (before that year's growth) times `withdrawalPercent`, so it
    * moves with the account. The account keeps its own growth, and the draw
    * stops when the account is empty (not guaranteed).
+   * `inheritedIra5` / `inheritedIra10`: the account is paid out over 5 or 10
+   * years from the income's start (its `startYear`, or the projection start).
+   * Every year the draw is the level amount that empties what's left, growth
+   * included, by the end of the last year, so the last year takes it all.
    */
   amountSource?: IncomeAmountSource;
   /**

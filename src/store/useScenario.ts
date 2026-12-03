@@ -51,6 +51,7 @@ import {
   isDisabilityWaitingDays,
   isPensionIncome,
   usesIncomeTable,
+  usesInheritedIra,
   usesPercentOfBalance,
   applyFilingStatus,
   healAccountJoint,
@@ -340,7 +341,9 @@ export function migrateHousehold(household: Household): Household {
     }
     // The income table only applies to account withdrawals. Anything else,
     // or a bad value, falls back to the entered amount.
-    if (!usesIncomeTable(inc) && !usesPercentOfBalance(inc)) delete inc.amountSource;
+    if (!usesIncomeTable(inc) && !usesPercentOfBalance(inc) && !usesInheritedIra(inc)) {
+      delete inc.amountSource;
+    }
     // The percent only means something on a percent-of-balance withdrawal.
     if (
       !usesPercentOfBalance(inc) ||

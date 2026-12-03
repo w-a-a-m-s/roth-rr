@@ -23,6 +23,7 @@ import {
   propertyPurchaseMonth,
   returnsBasisFirst,
   usesIncomeTable,
+  usesInheritedIra,
   AFTER_TAX_ACCOUNT_KINDS,
   visibleOneTimeDepreciation,
 } from "@/lib/domain/household";
@@ -92,6 +93,7 @@ import {
 } from "@/lib/engine/marketHistory";
 import {
   fixIncomeTableAmounts,
+  fixInheritedIraAmounts,
   incomeTableAccountGrowth,
   withdrawalAnnualForYear,
 } from "@/lib/engine/incomeTable";
@@ -1170,6 +1172,9 @@ export function projectScenario(
         (basisRemaining[leftover.id] ?? 0) + leftoverInterest + qualifiedDividends;
     }
 
+    // An inherited IRA's draw empties it, growth included, on schedule.
+    fixInheritedIraAmounts(household, calendarYear, planStart, balances, tableIncome, yearFraction);
+
     // 2) Account withdrawals reduce their source account and continue for as
     //    long as the income is active - including retirement draws past the
     //    RMD age, which are taken in addition to the forced RMD below.
@@ -1221,7 +1226,10 @@ export function projectScenario(
       const accId = income.drawsFromAccountId;
       if (!accId || balances[accId] == null) continue;
       const source = accounts.find((a) => a.id === accId);
-      const penalized = source != null && isEarly(source, calendarYear);
+      // An inherited IRA's draws never owe the penalty (the original
+      // owner's death is an exception).
+      const penalized =
+        source != null && !usesInheritedIra(income) && isEarly(source, calendarYear);
       if (penalized && !earlyAllowed) continue;
       const withdraw = Math.max(
         0,

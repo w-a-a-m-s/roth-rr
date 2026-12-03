@@ -2,6 +2,7 @@ import type { Household } from "@/lib/domain/types";
 import { accountGrowthForYear } from "@/lib/engine/marketHistory";
 import {
   fixIncomeTableAmounts,
+  fixInheritedIraAmounts,
   incomeTableAccountGrowth,
   withdrawalAnnualForYear,
 } from "@/lib/engine/incomeTable";
@@ -84,6 +85,14 @@ export function depleteByRmdSchedule(
       balances[acc.id] *= 1 + rate;
     }
 
+    fixInheritedIraAmounts(
+      household,
+      calendarYear,
+      start,
+      balances,
+      tableIncome,
+      i === 0 ? firstYearGrowthFraction(start, asOfDate) : 1,
+    );
     for (const income of household.incomes) {
       if (income.kind !== "retirementDraw") continue;
       if (!isIncomeActive(income, calendarYear)) continue;

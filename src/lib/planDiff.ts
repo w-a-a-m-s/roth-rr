@@ -449,6 +449,8 @@ function formatScalar(
     if (value === "incomeTable") return "Income table RILA";
     if (value === "levelIncome") return "Income table FIA";
     if (value === "percentOfBalance") return "Percent of account value";
+    if (value === "inheritedIra5") return "Inherited IRA over 5 years";
+    if (value === "inheritedIra10") return "Inherited IRA over 10 years";
     if (value === "entered") return "Entered amount";
   }
   if (key === "pensionPayout") {

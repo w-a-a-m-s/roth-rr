@@ -1189,6 +1189,22 @@ describe("migrateHousehold: income table", () => {
     expect(out.incomes[2]).not.toHaveProperty("withdrawalPercent");
   });
 
+  it("keeps an inherited IRA payout on a withdrawal, and drops it from anything else", () => {
+    const out = migrateHousehold(
+      household(
+        [],
+        [
+          income({ id: "a", kind: "retirementDraw", amountSource: "inheritedIra5" }),
+          income({ id: "b", kind: "retirementDraw", amountSource: "inheritedIra10" }),
+          income({ id: "c", kind: "pension", amountSource: "inheritedIra10" }),
+        ],
+      ),
+    );
+    expect(out.incomes[0].amountSource).toBe("inheritedIra5");
+    expect(out.incomes[1].amountSource).toBe("inheritedIra10");
+    expect(out.incomes[2]).not.toHaveProperty("amountSource");
+  });
+
   it("leaves an older withdrawal without a source, which reads as the entered amount", () => {
     const out = migrateHousehold(
       household([], [income({ id: "draw", kind: "retirementDraw" })]),

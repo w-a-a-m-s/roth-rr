@@ -1,8 +1,10 @@
 import type { Household, IncomeSource } from "@/lib/domain/types";
 import {
   incomeMonthlyForYear,
+  inheritedIraYears,
   isIncomeActive,
   usesIncomeTable,
+  usesInheritedIra,
   usesPercentOfBalance,
   withdrawalPercent,
 } from "@/lib/domain/household";
@@ -108,8 +110,53 @@ export function incomeTableAccountGrowth(
 }
 
 /**
+ * Set this year's draw of every inherited IRA withdrawal (`inheritedIra5` /
+ * `inheritedIra10`). Call it after the year's growth and before the draws,
+ * with the grown balances. The draw is the level yearly amount that empties
+ * what's left by the end of the payout's last year, growing at the account's
+ * own rate in between, so the growth is paid out too. It's figured again
+ * every year from the real balance, so a year that grows more or less than
+ * that (market history, a conversion) just moves the later draws, and the
+ * last year always takes everything left.
+ *
+ * `yearFraction` is the share of year 0 still ahead of today: only that
+ * share of the year's draw comes out of the balance (the draws before today
+ * already did), so the amount is sized for it.
+ */
+export function fixInheritedIraAmounts(
+  household: Household,
+  calendarYear: number,
+  projectionStart: number,
+  balances: Record<string, number>,
+  fixed: Record<string, number>,
+  yearFraction = 1,
+): void {
+  for (const income of household.incomes) {
+    const years = inheritedIraYears(income);
+    if (years == null) continue;
+    fixed[income.id] = 0;
+    const accId = income.drawsFromAccountId;
+    if (!accId || balances[accId] == null) continue;
+    if (!isIncomeActive(income, calendarYear)) continue;
+    const first = income.startYear ?? projectionStart;
+    const yearsLeft = first + years - calendarYear;
+    if (calendarYear < first || yearsLeft <= 0) continue;
+    const balance = Math.max(0, balances[accId]);
+    const acc = household.accounts.find((a) => a.id === accId);
+    const growth = 1 + Math.max(-0.99, acc?.growthRate ?? 0);
+    // This year's draw plus the later years' draws, each discounted back to
+    // now at the account's growth, must add up to today's balance.
+    let later = 0;
+    for (let k = 1; k < yearsLeft; k++) later += Math.pow(growth, -k);
+    const denominator = yearFraction + later;
+    fixed[income.id] = denominator > 0 ? balance / denominator : balance;
+  }
+}
+
+/**
  * The withdrawal's yearly amount: the fixed table amount for a table income,
- * this year's share of the balance for a percent-of-balance one, otherwise the entered monthly amount grown, times 12.
+ * this year's share of the balance for a percent-of-balance one, the year's
+ * payout for an inherited IRA, otherwise the entered monthly amount grown, times 12.
  */
 export function withdrawalAnnualForYear(
   income: IncomeSource,
@@ -118,7 +165,7 @@ export function withdrawalAnnualForYear(
   todayYear: number | undefined,
   fixed: Record<string, number>,
 ): number {
-  if (!usesIncomeTable(income) && !usesPercentOfBalance(income)) {
+  if (!usesIncomeTable(income) && !usesPercentOfBalance(income) && !usesInheritedIra(income)) {
     return incomeMonthlyForYear(income, calendarYear, projectionStart, todayYear) * 12;
   }
   if (!isIncomeActive(income, calendarYear)) return 0;

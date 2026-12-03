@@ -2,6 +2,7 @@ import type { Household } from "@/lib/domain/types";
 import { accountGrowthForYear } from "@/lib/engine/marketHistory";
 import {
   fixIncomeTableAmounts,
+  fixInheritedIraAmounts,
   incomeTableAccountGrowth,
   withdrawalAnnualForYear,
 } from "@/lib/engine/incomeTable";
@@ -125,6 +126,14 @@ export function convertibleTotal(
     // Retirement draws deplete their source accounts (same caps as the engine),
     // and count toward the account's RMD.
     const drawnByAccount: Record<string, number> = {};
+    fixInheritedIraAmounts(
+      household,
+      calendarYear,
+      start,
+      balances,
+      tableIncome,
+      i === 0 ? firstYearGrowthFraction(start, asOfDate) : 1,
+    );
     for (const income of household.incomes) {
       if (income.kind !== "retirementDraw") continue;
       if (!isIncomeActive(income, calendarYear)) continue;
