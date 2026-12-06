@@ -550,9 +550,13 @@ export function usesPercentOfBalance(
   return isWithdrawalIncome(income.kind) && income.amountSource === "percentOfBalance";
 }
 
+/** Years a new "empty by a year" inherited IRA pays out over by default. */
+export const DEFAULT_INHERITED_IRA_YEARS = 10;
+
 /**
  * Years an inherited IRA withdrawal pays the account out over (5 or 10), or
- * null when the income isn't one.
+ * null when the income isn't one with a fixed term. An "empty by a year"
+ * payout has its term in `depleteByYear`: see `inheritedIraLastYear`.
  */
 export function inheritedIraYears(
   income: Pick<IncomeSource, "kind" | "amountSource">,
@@ -563,11 +567,34 @@ export function inheritedIraYears(
   return null;
 }
 
-/** An account withdrawal that empties an inherited IRA over 5 or 10 years. */
+/** An account withdrawal that empties an inherited IRA over time. */
 export function usesInheritedIra(
   income: Pick<IncomeSource, "kind" | "amountSource">,
 ): boolean {
-  return inheritedIraYears(income) != null;
+  if (!isWithdrawalIncome(income.kind)) return false;
+  return inheritedIraYears(income) != null || income.amountSource === "inheritedIraByYear";
+}
+
+/**
+ * The first and last calendar year an inherited IRA withdrawal pays out
+ * (the account is empty at the end of the last), or null when the income
+ * isn't one. The first is the income's start year, or the projection start.
+ * The last is 5 or 10 years on, or `depleteByYear` (never before the first).
+ */
+export function inheritedIraWindow(
+  income: Pick<IncomeSource, "kind" | "amountSource" | "startYear" | "depleteByYear">,
+  projectionStart: number,
+): { first: number; last: number } | null {
+  if (!usesInheritedIra(income)) return null;
+  const first = income.startYear ?? projectionStart;
+  const years = inheritedIraYears(income);
+  if (years != null) return { first, last: first + years - 1 };
+  const chosen = income.depleteByYear;
+  const last =
+    chosen != null && Number.isFinite(chosen)
+      ? Math.round(chosen)
+      : first + DEFAULT_INHERITED_IRA_YEARS - 1;
+  return { first, last: Math.max(first, last) };
 }
 
 /** The yearly share of the balance a percent-of-balance withdrawal takes. */

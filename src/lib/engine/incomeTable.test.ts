@@ -278,3 +278,60 @@ describe("inherited IRA paid out over 5 or 10 years", () => {
     );
   });
 });
+
+describe("inherited IRA emptied by a chosen year", () => {
+  const byYear = (depleteByYear?: number) =>
+    plan({ amountSource: "inheritedIraByYear", depleteByYear });
+  // Level draw that empties $500,000 growing 5% a year over n years.
+  const level = (n: number) => {
+    let factor = 0;
+    for (let k = 0; k < n; k++) factor += Math.pow(1.05, -k);
+    return (500_000 * 1.05) / factor;
+  };
+
+  it("pays level draws, growth included, that empty the account in the chosen year", () => {
+    // 2034 through 2040: 7 years.
+    const r = rows(byYear(2040));
+    const draw = level(7);
+    for (const year of [2034, 2037, 2040]) {
+      expect(at(r, year).incomeMonthly.draw * 12).toBeCloseTo(draw, 4);
+    }
+    expect(at(r, 2039).balances.ira).toBeGreaterThan(0);
+    expect(at(r, 2040).balances.ira).toBeCloseTo(0, 4);
+    expect(draw * 7).toBeGreaterThan(500_000);
+    expect(at(r, 2041).incomeMonthly.draw ?? 0).toBe(0);
+  });
+
+  it("takes everything in the start year when the chosen year is that year", () => {
+    const r = rows(byYear(2034));
+    expect(at(r, 2034).incomeMonthly.draw * 12).toBeCloseTo(500_000 * 1.05, 4);
+    expect(at(r, 2034).balances.ira).toBeCloseTo(0, 4);
+  });
+
+  it("treats a year before the start as the start year", () => {
+    const r = rows(byYear(2030));
+    expect(at(r, 2034).balances.ira).toBeCloseTo(0, 4);
+  });
+
+  it("defaults to 10 years without a chosen year", () => {
+    const r = rows(byYear(undefined));
+    expect(at(r, 2034).incomeMonthly.draw * 12).toBeCloseTo(level(10), 4);
+    expect(at(r, 2043).balances.ira).toBeCloseTo(0, 4);
+  });
+
+  it("matches the 5-year payout when the chosen year is 5 years on", () => {
+    const five = rows(plan({ amountSource: "inheritedIra5" }));
+    const chosen = rows(byYear(2038));
+    expect(at(chosen, 2036).incomeMonthly.draw).toBeCloseTo(at(five, 2036).incomeMonthly.draw, 6);
+  });
+
+  it("pays before 59½ without the 10% penalty", () => {
+    const h = byYear(2026);
+    h.assumptions.startYear = 2020;
+    h.incomes[0].startYear = 2020;
+    const r = rows(h);
+    expect(at(r, 2020).incomeMonthly.draw).toBeGreaterThan(0);
+    expect(at(r, 2020).earlyWithdrawalPenalty ?? 0).toBe(0);
+    expect(at(r, 2026).balances.ira).toBeCloseTo(0, 4);
+  });
+});

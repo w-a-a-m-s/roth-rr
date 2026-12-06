@@ -35,8 +35,10 @@ import {
   pensionPayout,
   usesIncomeTable,
   usesPercentOfBalance,
-  inheritedIraYears,
+  inheritedIraWindow,
+  usesInheritedIra,
   withdrawalPercent,
+  DEFAULT_INHERITED_IRA_YEARS,
   DEFAULT_WITHDRAWAL_PERCENT,
 } from "@/lib/domain/household";
 import type { ProjectionRow } from "@/lib/engine/types";
@@ -85,6 +87,7 @@ const AMOUNT_SOURCE_OPTIONS: { value: IncomeAmountSource; label: string }[] = [
   { value: "percentOfBalance", label: "Percent of account value" },
   { value: "inheritedIra5", label: "Inherited IRA over 5 years" },
   { value: "inheritedIra10", label: "Inherited IRA over 10 years" },
+  { value: "inheritedIraByYear", label: "Inherited IRA, empty by a year" },
 ];
 
 const TAXABILITY_OPTIONS: { value: Taxability; label: string }[] = [
@@ -205,17 +208,19 @@ function IncomeFields({
         income.id
       ] ?? null)
     : null;
-  const inheritYears = inheritedIraYears(income);
-  const onInherited = inheritYears != null;
+  const inheritedWindow = inheritedIraWindow(income, projectionStartYear(household));
+  const onInherited = inheritedWindow != null;
+  const onInheritedByYear = onInherited && income.amountSource === "inheritedIraByYear";
   // The inherited IRA's first year draw, read off the no-conversion projection.
   const inheritedFirstMonthly = onInherited
     ? (baselineRows?.find((r) => (r.incomeMonthly[income.id] ?? 0) > 0)?.incomeMonthly[
         income.id
       ] ?? null)
     : null;
-  const inheritedFirstYear =
-    income.startYear ?? projectionStartYear(household);
-  const inheritedLastYear = onInherited ? inheritedFirstYear + inheritYears - 1 : null;
+  const inheritedFirstYear = inheritedWindow?.first ?? null;
+  const inheritedLastYear = inheritedWindow?.last ?? null;
+  const inheritedYearCount =
+    inheritedWindow != null ? inheritedWindow.last - inheritedWindow.first + 1 : null;
   // Neither table, percent nor inherited IRA amounts grow on their own.
   const derivedAmount = table != null || onPercent || onInherited;
 
@@ -315,7 +320,7 @@ function IncomeFields({
                         : ""
                     }`
                   : onInherited
-                    ? `Inherited IRA, paid out over ${inheritYears} years${
+                    ? `Inherited IRA, paid out by ${inheritedLastYear}${
                         inheritedFirstMonthly != null
                           ? ` (about ${formatCurrency(inheritedFirstMonthly)} at first)`
                           : ""
@@ -395,7 +400,7 @@ function IncomeFields({
         {sourceKinds && !fromLeftover ? (
           <Field
             label="Amount from"
-            help="Enter an amount, take a percent of the account's value (every year, that share of the account's balance on January 1, so the income moves with the account and stops when it's empty), pay out an inherited IRA over 5 or 10 years (level yearly draws, growth included, that leave the account empty at the end of the last year, counted from the income's start year), or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. RILA: the account then grows 8% a year, and the rate is the Single Life immediate payout column of Transamerica's income withdrawal table (5% under 59). FIA: the account grows 4.875% a year (the LTC rider's growth), and the rate is the LTC rider's Level Income table (issue age, 0 completed years), never doubled."
+            help="Enter an amount, take a percent of the account's value (every year, that share of the account's balance on January 1, so the income moves with the account and stops when it's empty), pay out an inherited IRA over 5 or 10 years, or by a year you choose (level yearly draws, growth included, that leave the account empty at the end of the last year, counted from the income's start year), or take it from the income table: the account's balance when the income starts times the payout rate for the owner's age that year, fixed for life and guaranteed, even after the account runs out. RILA: the account then grows 8% a year, and the rate is the Single Life immediate payout column of Transamerica's income withdrawal table (5% under 59). FIA: the account grows 4.875% a year (the LTC rider's growth), and the rate is the LTC rider's Level Income table (issue age, 0 completed years), never doubled."
           >
             <Select
               value={income.amountSource ?? "entered"}
@@ -406,12 +411,22 @@ function IncomeFields({
                     source === "levelIncome" ||
                     source === "percentOfBalance" ||
                     source === "inheritedIra5" ||
-                    source === "inheritedIra10"
+                    source === "inheritedIra10" ||
+                    source === "inheritedIraByYear"
                       ? source
                       : undefined,
                   withdrawalPercent:
                     source === "percentOfBalance"
                       ? (income.withdrawalPercent ?? DEFAULT_WITHDRAWAL_PERCENT)
+                      : undefined,
+                  // Start from the income's end year, or 10 years of payout.
+                  depleteByYear:
+                    source === "inheritedIraByYear"
+                      ? (income.depleteByYear ??
+                        income.endYear ??
+                        (income.startYear ?? projectionStartYear(household)) +
+                          DEFAULT_INHERITED_IRA_YEARS -
+                          1)
                       : undefined,
                 })
               }
@@ -423,6 +438,19 @@ function IncomeFields({
                 highlightAges={table?.age != null ? [table.age] : []}
               />
             )}
+          </Field>
+        ) : null}
+        {onInheritedByYear ? (
+          <Field
+            label="Empty by year"
+            help="The last year of the payout. Every year takes the level amount that leaves the account empty at the end of this year, counting the account's own growth, so the growth is paid out too. It's figured again every year from the real balance."
+          >
+            <YearSelect
+              value={inheritedLastYear ?? undefined}
+              from={inheritedFirstYear ?? currentYear}
+              to={currentYear + 60}
+              onChange={(depleteByYear) => updateIncome(income.id, { depleteByYear })}
+            />
           </Field>
         ) : null}
         {onPercent ? (
@@ -700,7 +728,8 @@ function IncomeFields({
       ) : null}
       {onInherited ? (
         <p className="mt-2.5 mb-0 rounded-lg bg-accent-soft px-3 py-2 text-[13px] leading-relaxed text-foreground">
-          <strong>Inherited IRA:</strong> pays the account out over {inheritYears} years,{" "}
+          <strong>Inherited IRA:</strong> pays the account out over {inheritedYearCount}{" "}
+          {inheritedYearCount === 1 ? "year" : "years"},{" "}
           {inheritedFirstYear} through {inheritedLastYear}
           {inheritedFirstMonthly != null
             ? `, about ${formatCurrency(inheritedFirstMonthly)}/mo in its first year`
@@ -719,7 +748,7 @@ export function IncomeStep() {
   const firstOwner = household.people[0]?.id ?? "";
   const refs = useExternalData((s) => s.refs);
   const anyOnTable = household.incomes.some(
-    (inc) => usesIncomeTable(inc) || usesPercentOfBalance(inc) || inheritedIraYears(inc) != null,
+    (inc) => usesIncomeTable(inc) || usesPercentOfBalance(inc) || usesInheritedIra(inc),
   );
   // The table's amount depends on the account's balance when the income
   // starts, so it's read off the no-conversion projection.

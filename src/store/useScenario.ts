@@ -344,6 +344,15 @@ export function migrateHousehold(household: Household): Household {
     if (!usesIncomeTable(inc) && !usesPercentOfBalance(inc) && !usesInheritedIra(inc)) {
       delete inc.amountSource;
     }
+    // The empty-by year only means something on that inherited IRA payout.
+    if (
+      !usesInheritedIra(inc) ||
+      inc.amountSource !== "inheritedIraByYear" ||
+      typeof inc.depleteByYear !== "number" ||
+      !Number.isFinite(inc.depleteByYear)
+    ) {
+      delete inc.depleteByYear;
+    }
     // The percent only means something on a percent-of-balance withdrawal.
     if (
       !usesPercentOfBalance(inc) ||

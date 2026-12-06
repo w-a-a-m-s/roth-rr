@@ -124,6 +124,16 @@ everything left. Year 0 sizes it for the share of the year still ahead
 "Withdrawals before 59½" is off. `migrateHousehold` keeps it on account
 withdrawals only.
 
+A third choice, "Inherited IRA, empty by a year" (`amountSource:
+"inheritedIraByYear"`, user's request), takes the last year from
+`depleteByYear` ("Empty by year" on the Income step) instead of a fixed term.
+It uses the same level draw, growth included, from the start year through
+that year. Picking it fills the year from the income's end year, or 10 years
+of payout; missing means 10 years and a year before the start pays it all in
+the start year. `inheritedIraWindow` (`lib/domain/household.ts`) gives the
+first and last year for all three. `migrateHousehold` drops `depleteByYear`
+anywhere else or when it isn't a number.
+
 "See the income table" (`components/plan/IncomeTable.tsx`, rows from
 `incomeTableRows`) opens the whole table by age in a pop-up: under the Amount
 from choice on the Income step, under the Life insurance summary and on the

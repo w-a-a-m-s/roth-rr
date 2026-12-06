@@ -1205,6 +1205,27 @@ describe("migrateHousehold: income table", () => {
     expect(out.incomes[2]).not.toHaveProperty("amountSource");
   });
 
+  it("keeps the empty-by year only on that inherited IRA payout", () => {
+    const out = migrateHousehold(
+      household(
+        [],
+        [
+          income({ id: "a", kind: "retirementDraw", amountSource: "inheritedIraByYear", depleteByYear: 2035 }),
+          income({ id: "b", kind: "retirementDraw", amountSource: "inheritedIra10", depleteByYear: 2035 }),
+          income({ id: "c", kind: "pension", amountSource: "inheritedIraByYear", depleteByYear: 2035 }),
+          income({ id: "d", kind: "retirementDraw", amountSource: "inheritedIraByYear", depleteByYear: NaN }),
+        ],
+      ),
+    );
+    expect(out.incomes[0].amountSource).toBe("inheritedIraByYear");
+    expect(out.incomes[0].depleteByYear).toBe(2035);
+    expect(out.incomes[1]).not.toHaveProperty("depleteByYear");
+    expect(out.incomes[2]).not.toHaveProperty("amountSource");
+    expect(out.incomes[2]).not.toHaveProperty("depleteByYear");
+    expect(out.incomes[3].amountSource).toBe("inheritedIraByYear");
+    expect(out.incomes[3]).not.toHaveProperty("depleteByYear");
+  });
+
   it("leaves an older withdrawal without a source, which reads as the entered amount", () => {
     const out = migrateHousehold(
       household([], [income({ id: "draw", kind: "retirementDraw" })]),

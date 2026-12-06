@@ -207,7 +207,8 @@ export type IncomeGrowthFrom = "today" | "incomeStart";
  * `lib/config/ltcRiderLevelIncome.ts`) or `percentOfBalance` (each year's
  * January balance times `withdrawalPercent`), or `inheritedIra5` /
  * `inheritedIra10` (an inherited IRA paid out in level yearly draws that
- * empty the account, growth included, by the end of its 5th or 10th year).
+ * empty the account, growth included, by the end of its 5th or 10th year),
+ * or `inheritedIraByYear` (the same, emptied by the end of `depleteByYear`).
  */
 export type IncomeAmountSource =
   | "entered"
@@ -215,7 +216,8 @@ export type IncomeAmountSource =
   | "levelIncome"
   | "percentOfBalance"
   | "inheritedIra5"
-  | "inheritedIra10";
+  | "inheritedIra10"
+  | "inheritedIraByYear";
 
 export interface IncomeSource {
   id: string;
@@ -264,8 +266,14 @@ export interface IncomeSource {
    * years from the income's start (its `startYear`, or the projection start).
    * Every year the draw is the level amount that empties what's left, growth
    * included, by the end of the last year, so the last year takes it all.
+   * `inheritedIraByYear`: the same, with the last year set by `depleteByYear`.
    */
   amountSource?: IncomeAmountSource;
+  /**
+   * `amountSource: "inheritedIraByYear"` only: the calendar year by whose end
+   * the account must be empty. Missing means 10 years from the start.
+   */
+  depleteByYear?: number;
   /**
    * `amountSource: "percentOfBalance"` only: the yearly share of the
    * account's January balance (decimal, e.g. 0.04). Missing means 4%.

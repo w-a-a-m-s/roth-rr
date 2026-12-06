@@ -1,7 +1,7 @@
 import type { Household, IncomeSource } from "@/lib/domain/types";
 import {
   incomeMonthlyForYear,
-  inheritedIraYears,
+  inheritedIraWindow,
   isIncomeActive,
   usesIncomeTable,
   usesInheritedIra,
@@ -111,7 +111,8 @@ export function incomeTableAccountGrowth(
 
 /**
  * Set this year's draw of every inherited IRA withdrawal (`inheritedIra5` /
- * `inheritedIra10`). Call it after the year's growth and before the draws,
+ * `inheritedIra10` / `inheritedIraByYear`, see `inheritedIraWindow`). Call
+ * it after the year's growth and before the draws,
  * with the grown balances. The draw is the level yearly amount that empties
  * what's left by the end of the payout's last year, growing at the account's
  * own rate in between, so the growth is paid out too. It's figured again
@@ -132,15 +133,14 @@ export function fixInheritedIraAmounts(
   yearFraction = 1,
 ): void {
   for (const income of household.incomes) {
-    const years = inheritedIraYears(income);
-    if (years == null) continue;
+    const window = inheritedIraWindow(income, projectionStart);
+    if (window == null) continue;
     fixed[income.id] = 0;
     const accId = income.drawsFromAccountId;
     if (!accId || balances[accId] == null) continue;
     if (!isIncomeActive(income, calendarYear)) continue;
-    const first = income.startYear ?? projectionStart;
-    const yearsLeft = first + years - calendarYear;
-    if (calendarYear < first || yearsLeft <= 0) continue;
+    const yearsLeft = window.last + 1 - calendarYear;
+    if (calendarYear < window.first || yearsLeft <= 0) continue;
     const balance = Math.max(0, balances[accId]);
     const acc = household.accounts.find((a) => a.id === accId);
     const growth = 1 + Math.max(-0.99, acc?.growthRate ?? 0);

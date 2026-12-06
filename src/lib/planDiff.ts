@@ -148,6 +148,7 @@ const PROPERTY_LABELS: Record<string, string> = {
   drawsFromAccountId: "Draws from account",
   amountSource: "Amount from",
   withdrawalPercent: "Percent of account value",
+  depleteByYear: "Empty by year",
   businessId: "From business",
   pensionPayout: "Pension payout",
   disabilityWaitingDays: "Waiting period",
@@ -451,6 +452,7 @@ function formatScalar(
     if (value === "percentOfBalance") return "Percent of account value";
     if (value === "inheritedIra5") return "Inherited IRA over 5 years";
     if (value === "inheritedIra10") return "Inherited IRA over 10 years";
+    if (value === "inheritedIraByYear") return "Inherited IRA, empty by a year";
     if (value === "entered") return "Entered amount";
   }
   if (key === "pensionPayout") {
