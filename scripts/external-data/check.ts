@@ -17,6 +17,7 @@ import {
 import type { ExternalDataKey } from "../../src/lib/externalData/types";
 import type { StateIncomeTaxYear } from "../../src/lib/config/stateTax";
 import { printStateTaxCheckInstructions } from "./stateTaxInstructions";
+import { CREDITOR_PROTECTION_REVIEWED_AT } from "../../src/lib/config/creditorProtection";
 import {
   apiBaseUrl,
   fallbackAbsolute,
@@ -280,6 +281,24 @@ function checkMarketReturns(errors: string[]): void {
   );
 }
 
+/**
+ * Creditor protection (State move analysis) ships as a committed constant.
+ * Exemption amounts are indexed or raised by statute every year or two, so
+ * fail once the last review is more than a year old.
+ */
+const CREDITOR_PROTECTION_MAX_AGE_DAYS = 365;
+
+function checkCreditorProtection(errors: string[]): void {
+  const age = daysSince(CREDITOR_PROTECTION_REVIEWED_AT);
+  if (age > CREDITOR_PROTECTION_MAX_AGE_DAYS) {
+    errors.push(
+      `creditor-protection reviewed ${CREDITOR_PROTECTION_REVIEWED_AT} is ${age} days old (max ${CREDITOR_PROTECTION_MAX_AGE_DAYS}). Re-check each state's exemptions, update src/lib/config/creditorProtection.ts and bump CREDITOR_PROTECTION_REVIEWED_AT.`,
+    );
+    return;
+  }
+  console.log(`creditor-protection reviewed=${CREDITOR_PROTECTION_REVIEWED_AT} (${age}d old, max ${CREDITOR_PROTECTION_MAX_AGE_DAYS}) OK`);
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const expected = expectedTaxYear(
@@ -291,6 +310,7 @@ async function main(): Promise<void> {
     await checkKey(key, expected, errors);
   }
   checkMarketReturns(errors);
+  checkCreditorProtection(errors);
 
   if (errors.length > 0) {
     for (const e of errors) console.error(e);

@@ -29,6 +29,7 @@ import { ReverseMortgageAnalysis } from '@/components/results/ReverseMortgageAna
 import { SocialSecurityAnalysis } from '@/components/results/SocialSecurityAnalysis';
 import { CarAnalysis } from '@/components/results/CarAnalysis';
 import { MedicareAnalysis } from '@/components/results/MedicareAnalysis';
+import { StateMoveAnalysis } from '@/components/results/StateMoveAnalysis';
 import { MortgagePayoffAnalysis } from '@/components/results/MortgagePayoffAnalysis';
 import { RetirementPayoffAnalysis } from '@/components/results/RetirementPayoffAnalysis';
 import { SpendingCapacityAnalysis } from '@/components/results/SpendingCapacityAnalysis';
@@ -232,6 +233,17 @@ export function ResultsView() {
 			<div className="mx-auto flex w-full min-w-0 max-w-[1080px] flex-col gap-4">
 				<AnalysisTabs />
 				<MedicareAnalysis household={household} comparison={comparison} medicare={refs.medicare} />
+			</div>
+		);
+	}
+
+	// State move reads the Retirement projection, runs it again in another
+	// state and skips the results tabs.
+	if (analysis === 'stateMove') {
+		return (
+			<div className="mx-auto flex w-full min-w-0 max-w-[1080px] flex-col gap-4">
+				<AnalysisTabs />
+				<StateMoveAnalysis household={household} refs={refs} comparison={comparison} />
 			</div>
 		);
 	}

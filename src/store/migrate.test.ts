@@ -1484,6 +1484,18 @@ describe("migrateHousehold: college analysis", () => {
   });
 });
 
+describe("migrateHousehold: state move analysis", () => {
+  it("keeps a known destination and drops anything else", () => {
+    const h = household([], []);
+    (h as unknown as Record<string, unknown>).stateMove = { toState: "NC" };
+    expect(migrateHousehold(h).stateMove).toEqual({ toState: "NC" });
+    const broken = household([], []);
+    (broken as unknown as Record<string, unknown>).stateMove = { toState: "ZZ" };
+    expect(migrateHousehold(broken)).not.toHaveProperty("stateMove");
+    expect(migrateHousehold(household([], []))).not.toHaveProperty("stateMove");
+  });
+});
+
 describe("migrateHousehold: reverse mortgage analysis", () => {
   it("keeps saved inputs and drops a broken shape", () => {
     const h = household([], []);

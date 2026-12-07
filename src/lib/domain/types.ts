@@ -660,6 +660,11 @@ export interface DeletedItem<T> {
   deletedAt: string;
 }
 
+/** State move analysis inputs. */
+export interface StateMoveSettings {
+  toState: UsStateCode;
+}
+
 export interface Household {
   filingStatus: FilingStatus;
   /**
@@ -761,6 +766,12 @@ export interface Household {
    * falls back to `defaultCollegePlan`.
    */
   college?: CollegePlan;
+  /**
+   * State move analysis: the state the household is thinking of moving to.
+   * Doesn't change the projection. Optional; the analysis falls back to
+   * `stateMoveDestination`.
+   */
+  stateMove?: StateMoveSettings;
   /**
    * Pay off the mortgage or invest: which mortgage and the investment
    * assumptions. Doesn't change the projection. Optional, with defaults.

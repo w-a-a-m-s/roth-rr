@@ -1,6 +1,6 @@
 ---
-description: Analysis tabs (Retirement, Survivorship, Disability, Long-term care, Mortgage analysis, Pay off or invest, Pay off from retirement, Reverse mortgage, Social Security analysis, Medicare analysis, Lease vs finance, Car loan, College, Spending capacity, Monte Carlo) and the survivorship death model
-globs: src/components/results/AnalysisTabs.tsx,src/components/results/MortgagePayoffAnalysis.tsx,src/lib/engine/mortgagePayoff.ts,src/components/results/RetirementPayoffAnalysis.tsx,src/lib/engine/retirementPayoff.ts,src/components/results/ReverseMortgageAnalysis.tsx,src/lib/engine/reverseMortgage.ts,src/components/results/SpendingCapacityAnalysis.tsx,src/lib/engine/spendingCapacity.ts,src/components/results/MonteCarloAnalysis.tsx,src/lib/engine/monteCarlo.ts,src/components/results/MedicareAnalysis.tsx,src/lib/engine/medicare.ts,src/components/results/MortgageAnalysis.tsx,src/lib/engine/amortization.ts,src/components/results/CarLoanAnalysis.tsx,src/lib/engine/carLoan.ts,src/components/results/CollegeAnalysis.tsx,src/lib/engine/college.ts,src/lib/domain/insurance.ts,src/components/results/ResultsView.tsx,src/lib/domain/survivorship.ts,src/lib/engine/survivorship.test.ts,src/store/useUI.ts
+description: Analysis tabs (Retirement, Survivorship, Disability, Long-term care, Mortgage analysis, Pay off or invest, Pay off from retirement, Reverse mortgage, Social Security analysis, Medicare analysis, Lease vs finance, Car loan, College, Spending capacity, Monte Carlo, State move) and the survivorship death model
+globs: src/components/results/AnalysisTabs.tsx,src/components/results/MortgagePayoffAnalysis.tsx,src/lib/engine/mortgagePayoff.ts,src/components/results/RetirementPayoffAnalysis.tsx,src/lib/engine/retirementPayoff.ts,src/components/results/ReverseMortgageAnalysis.tsx,src/lib/engine/reverseMortgage.ts,src/components/results/SpendingCapacityAnalysis.tsx,src/lib/engine/spendingCapacity.ts,src/components/results/MonteCarloAnalysis.tsx,src/lib/engine/monteCarlo.ts,src/components/results/MedicareAnalysis.tsx,src/lib/engine/medicare.ts,src/components/results/MortgageAnalysis.tsx,src/lib/engine/amortization.ts,src/components/results/CarLoanAnalysis.tsx,src/lib/engine/carLoan.ts,src/components/results/CollegeAnalysis.tsx,src/lib/engine/college.ts,src/components/results/StateMoveAnalysis.tsx,src/lib/engine/stateMove.ts,src/lib/config/creditorProtection.ts,src/lib/domain/insurance.ts,src/components/results/ResultsView.tsx,src/lib/domain/survivorship.ts,src/lib/engine/survivorship.test.ts,src/store/useUI.ts
 alwaysApply: false
 ---
 
@@ -176,6 +176,21 @@ conversion schedule always comes from the plan's strategy as-is.
   after-tax assets at the RMD age, and accounts left by year for the range
   chart. The plan on its own returns (`monteCarloPlan`) is shown alongside.
   Engine rules are in AGENTS.md, "Monte Carlo". No saved fields.
+
+- **State move** (user's request): reads the Retirement run and skips the
+  results tabs, returned after the tax tables load. `StateMoveAnalysis.tsx`
+  picks a destination (`household.stateMove.toState`, healed by
+  `stateMoveDestination`: saved, else TX, FL from TX) and runs
+  `calculate()` again with `residenceState` swapped; `compareStateMove()`
+  (`lib/engine/stateMove.ts`) gives lifetime state tax, total tax, after-tax
+  assets at the RMD age and inheritance for both scenarios in both states,
+  state tax by year, and `protectionFor()` each state: today's entered
+  balances, home and investment property equity (value less loans),
+  business value and life cash value, against `config/creditorProtection.ts`.
+  ERISA plans (401(k), 403(b), TSP) and governmental plans (457(b), DROP)
+  are protected in every state; IRA and Roth share the state's IRA rule and
+  one cap; "limited" counts as exposed. "Every state at a glance" runs all
+  51 on demand. State pension exclusions aren't modeled (the tab says so).
 
 - **Lease vs finance**: not a projection. `CarAnalysis.tsx` edits
   `household.carDecision` and shows `compareCarOptions()`

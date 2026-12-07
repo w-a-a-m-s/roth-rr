@@ -234,6 +234,24 @@ fallback `year` lags the calendar year (same alarm as federal-tax).
 - **How `check` decides it's stale:** like `sp500`, and it also fails when
   the two files don't cover the same years.
 
+## Dataset: creditor-protection (ships as a committed constant)
+
+- **What:** each state's (and DC's) headline creditor protection rules
+  outside bankruptcy, for the State move analysis: homestead, IRA and Roth
+  IRA, inherited IRA, annuities, life insurance cash value, wages, tenancy by
+  the entirety. Federal protection (ERISA plans, TSP, Social Security) and
+  governmental plans are rules in `lib/engine/stateMove.ts`, not data.
+- **Source:** each state's exemption statutes (and the bankruptcy exemption
+  charts that summarize them). Amounts are for one person, rounded.
+- **Where it lives:** `src/lib/config/creditorProtection.ts`
+  (`CREDITOR_PROTECTION`, `CREDITOR_PROTECTION_REVIEWED_AT`). Not in Mongo.
+- **How to update (yearly):** re-check each state's homestead amount and the
+  capped rules (several are indexed every one to three years), edit the
+  table, bump `CREDITOR_PROTECTION_REVIEWED_AT`, run `npm test`, commit.
+  Golden cases don't read it.
+- **How `check` decides it's stale:** fails when the review date is more
+  than 365 days old.
+
 ## Dataset: rmd (deferred, ships as a committed constant)
 
 - **What:** IRS Uniform Lifetime Table (age → applicable denominator).

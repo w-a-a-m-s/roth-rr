@@ -62,6 +62,7 @@ const ANALYSES: { key: AnalysisKind; label: string }[] = [
   { key: "college", label: "College" },
   { key: "spendingCapacity", label: "Spending capacity" },
   { key: "monteCarlo", label: "Monte Carlo" },
+  { key: "stateMove", label: "State move" },
 ];
 
 /** Links that switch the results between analyses of the same plan. */

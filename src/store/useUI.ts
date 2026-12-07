@@ -63,7 +63,8 @@ export type AnalysisKind =
   | "medicare"
   | "car"
   | "carLoan"
-  | "college";
+  | "college"
+  | "stateMove";
 
 interface UIState {
   analysis: AnalysisKind;

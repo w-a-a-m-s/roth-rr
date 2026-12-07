@@ -561,7 +561,8 @@ user asks for a change:
 
 1. Analysis links: **Retirement | Survivorship | Disability | Long-term care |
    Mortgage analysis | Pay off or invest | Pay off from retirement | Reverse mortgage | Social Security analysis |
-   Medicare analysis | Lease vs finance | Car loan | College | Spending capacity | Monte Carlo**. Survivorship, Disability and Long-term care show their
+   Medicare analysis | Lease vs finance | Car loan | College | Spending capacity | Monte Carlo |
+   State move**. Survivorship, Disability and Long-term care show their
    own settings card under them. Survivorship also shows the Life insurance
    summary table (the one on the Insurance step) under its card, at the
    user's request. Mortgage analysis (added at the user's
@@ -589,6 +590,10 @@ user asks for a change:
    Monte Carlo (user's request) skips them too: success rates for both
    scenarios, an outcomes table (10th / median / 90th percentile) and an
    accounts-left range chart across 1,000 random markets.
+   State move (user's request) skips them too: the plan run again in another
+   state (taxes and what's left, both scenarios, state tax by year) and how
+   much of today's assets each state's creditor rules protect, with every
+   state ranked on demand.
    Under the links, an **Articles** line (user's request) opens "Taxable
    retirement 6%, Roth 8%", "See S&P 500 returns", "See 50/50
    returns", "See the income table" and "Generated income definitions"

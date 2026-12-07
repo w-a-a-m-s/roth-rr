@@ -10,6 +10,7 @@ import type {
   CarDecision,
   CarLoan,
   CollegePlan,
+  StateMoveSettings,
   ReverseMortgageSettings,
   LoanStatement,
   MortgagePayoffSettings,
@@ -282,6 +283,11 @@ export function migrateHousehold(household: Household): Household {
   // College analysis inputs are healed when read; drop only a broken shape.
   if (legacy.college != null && typeof legacy.college !== "object") {
     delete legacy.college;
+  }
+  // State move: keep a known destination state, drop anything else.
+  if (legacy.stateMove != null) {
+    const toState = (legacy.stateMove as { toState?: unknown }).toState;
+    if (typeof toState !== "string" || !isUsStateCode(toState)) delete legacy.stateMove;
   }
   // Reverse mortgage analysis inputs are healed when read; drop only a broken shape.
   if (legacy.reverseMortgage != null && typeof legacy.reverseMortgage !== "object") {
@@ -1014,6 +1020,8 @@ interface ScenarioState {
   setCarLoan: (loan: CarLoan) => void;
   /** College analysis inputs. */
   setCollege: (plan: CollegePlan) => void;
+  /** State move analysis: the destination state. */
+  setStateMove: (settings: StateMoveSettings) => void;
   /** Pay off the mortgage or invest inputs. */
   setMortgagePayoff: (settings: MortgagePayoffSettings) => void;
   setRetirementPayoff: (settings: RetirementPayoffSettings) => void;
@@ -1816,6 +1824,7 @@ export const useScenario = create<ScenarioState>()((set, get) => {
       editActive((h) => ({ ...h, carDecision: { ...decision } })),
     setCarLoan: (loan) => editActive((h) => ({ ...h, carLoan: { ...loan } })),
     setCollege: (plan) => editActive((h) => ({ ...h, college: { ...plan } })),
+    setStateMove: (settings) => editActive((h) => ({ ...h, stateMove: { ...settings } })),
     setMortgagePayoff: (settings) =>
       editActive((h) => ({ ...h, mortgagePayoff: { ...settings } })),
     setRetirementPayoff: (settings) =>
