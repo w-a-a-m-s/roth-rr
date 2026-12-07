@@ -113,6 +113,20 @@ it, but the year's income and tax still count the whole year's draw.
 full year. `convertibleTotal` and the strategies take the same `asOfDate` for
 the opening balance, but only the projection prorates year 0.
 
+## State retirement income exclusions
+
+Many states leave some or all pension and retirement distribution income
+out of their taxable income. `config/stateRetirementExclusions.ts` holds
+each state's headline rule (per person limits by age for pensions, for
+tax-deferred distributions, and combined; Social Security offsets; a
+couple's cap; an AGI phase-out), and `stateRetirementExclusion`
+(`lib/engine/stateRetirementExclusion.ts`) applies it inside `taxForYear`,
+so conversion pricing and top-ups see it. Distributions are scheduled
+retirement draws, RMDs and conversions per owner; top-ups and the estate's
+cash-out (`liquidationTax`) count for the main person. Row
+`stateRetirementExclusion` comes off `stateGrossTaxableIncome`. Exclusions
+for a state's own or federal pensions and credits aren't modeled.
+
 ## Federal brackets are indexed for inflation
 
 The federal table (`refs.federalTax`) is one year's IRS numbers. Every

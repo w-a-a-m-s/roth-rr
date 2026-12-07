@@ -18,6 +18,7 @@ import type { ExternalDataKey } from "../../src/lib/externalData/types";
 import type { StateIncomeTaxYear } from "../../src/lib/config/stateTax";
 import { printStateTaxCheckInstructions } from "./stateTaxInstructions";
 import { CREDITOR_PROTECTION_REVIEWED_AT } from "../../src/lib/config/creditorProtection";
+import { STATE_RETIREMENT_EXCLUSIONS_REVIEWED_AT } from "../../src/lib/config/stateRetirementExclusions";
 import {
   apiBaseUrl,
   fallbackAbsolute,
@@ -288,15 +289,35 @@ function checkMarketReturns(errors: string[]): void {
  */
 const CREDITOR_PROTECTION_MAX_AGE_DAYS = 365;
 
-function checkCreditorProtection(errors: string[]): void {
-  const age = daysSince(CREDITOR_PROTECTION_REVIEWED_AT);
+function checkReviewedConstant(
+  name: string,
+  reviewedAt: string,
+  file: string,
+  errors: string[],
+): void {
+  const age = daysSince(reviewedAt);
   if (age > CREDITOR_PROTECTION_MAX_AGE_DAYS) {
     errors.push(
-      `creditor-protection reviewed ${CREDITOR_PROTECTION_REVIEWED_AT} is ${age} days old (max ${CREDITOR_PROTECTION_MAX_AGE_DAYS}). Re-check each state's exemptions, update src/lib/config/creditorProtection.ts and bump CREDITOR_PROTECTION_REVIEWED_AT.`,
+      `${name} reviewed ${reviewedAt} is ${age} days old (max ${CREDITOR_PROTECTION_MAX_AGE_DAYS}). Re-check each state's rules, update ${file} and bump its REVIEWED_AT date.`,
     );
     return;
   }
-  console.log(`creditor-protection reviewed=${CREDITOR_PROTECTION_REVIEWED_AT} (${age}d old, max ${CREDITOR_PROTECTION_MAX_AGE_DAYS}) OK`);
+  console.log(`${name} reviewed=${reviewedAt} (${age}d old, max ${CREDITOR_PROTECTION_MAX_AGE_DAYS}) OK`);
+}
+
+function checkCreditorProtection(errors: string[]): void {
+  checkReviewedConstant(
+    "creditor-protection",
+    CREDITOR_PROTECTION_REVIEWED_AT,
+    "src/lib/config/creditorProtection.ts",
+    errors,
+  );
+  checkReviewedConstant(
+    "state-retirement-exclusions",
+    STATE_RETIREMENT_EXCLUSIONS_REVIEWED_AT,
+    "src/lib/config/stateRetirementExclusions.ts",
+    errors,
+  );
 }
 
 async function main(): Promise<void> {

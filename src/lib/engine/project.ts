@@ -125,6 +125,11 @@ import {
 } from "@/lib/config/federalTax";
 import type { StateTaxTable } from "@/lib/config/stateTax";
 import { getStateTaxTable } from "@/lib/config/stateTax";
+import { STATE_RETIREMENT_EXCLUSIONS } from "@/lib/config/stateRetirementExclusions";
+import {
+  stateRetirementExclusion,
+  type RetirementIncomeByPerson,
+} from "@/lib/engine/stateRetirementExclusion";
 import { forFiling } from "@/lib/config/filingStatus";
 import {
   DEFAULT_RENT_GROWTH,
@@ -816,6 +821,8 @@ export function projectScenario(
     refs.stateIncomeTax,
     household.residenceState ?? "FL",
   );
+  // The part of pensions and retirement distributions the state leaves out.
+  const retirementExclusionRule = STATE_RETIREMENT_EXCLUSIONS[household.residenceState ?? "FL"];
   // The plan starts at the first retirement year. Survivorship and
   // Disability can start earlier: a death or disability before then starts
   // the projection in that year (never before today). Amounts the plan states in start-year dollars
@@ -1301,6 +1308,8 @@ export function projectScenario(
     }
 
     let converted = 0;
+    // Conversions per owner, for a state retirement exclusion.
+    const convertedByPerson: Record<string, number> = {};
     // The part converted out of accounts whose owner is still under 59½ (per
     // account, same exceptions as a withdrawal: 457(b), Rule of 55, ...).
     // The conversion owes no penalty, but tax withheld from it would.
@@ -1318,6 +1327,8 @@ export function projectScenario(
       balances[acc.id] -= take;
       toConvert -= take;
       converted += take;
+      const convertOwner = effectiveOwner(death, acc.ownerId, calendarYear);
+      convertedByPerson[convertOwner] = (convertedByPerson[convertOwner] ?? 0) + take;
       if (isEarly(acc, calendarYear)) convertedEarly += take;
     }
     if (targetRoth) balances[targetRoth.id] += converted;
@@ -1363,6 +1374,15 @@ export function projectScenario(
     // Social Security benefits. Their federal taxable part depends on the
     // year's other income, so it's figured with the tax (see `taxForYear`).
     let socialSecurityBenefits = 0;
+    // Pension, Social Security and tax-deferred distributions per person, for
+    // a state retirement exclusion (conversions are in `convertedByPerson`).
+    const pensionByPerson: Record<string, number> = {};
+    const socialSecurityByPerson: Record<string, number> = {};
+    const distributionsByPerson: Record<string, number> = {};
+    const addTo = (map: Record<string, number>, ownerId: string, amount: number) => {
+      const id = effectiveOwner(death, ownerId, calendarYear);
+      map[id] = (map[id] ?? 0) + amount;
+    };
     for (const income of household.incomes) {
       if (!isIncomeActive(income, calendarYear)) continue;
       if (stoppedIncomes.has(income.id)) continue;
@@ -1391,6 +1411,7 @@ export function projectScenario(
       // Everything else uses its own `taxability`.
       if (income.kind === "socialSecurity") {
         socialSecurityBenefits += annual;
+        addTo(socialSecurityByPerson, income.ownerId, annual);
         stateOrdinaryGross += annual * state.socialSecurityTaxablePct;
       } else if (
         income.kind === "rothWithdrawal" ||
@@ -1400,9 +1421,11 @@ export function projectScenario(
       } else if (income.kind === "retirementDraw") {
         federalOrdinaryGross += annual;
         stateOrdinaryGross += annual;
+        addTo(distributionsByPerson, income.ownerId, annual);
       } else if (income.taxability === "full") {
         federalOrdinaryGross += annual;
         stateOrdinaryGross += annual;
+        if (income.kind === "pension") addTo(pensionByPerson, income.ownerId, annual);
       }
       if (income.taxability !== "full") continue;
       if (income.kind !== "salary" && income.kind !== "business") continue;
@@ -1442,6 +1465,7 @@ export function projectScenario(
       incomeMonthly[`rmd:${acc.id}`] = rmdMonthly;
       federalOrdinaryGross += rmdAnnual;
       stateOrdinaryGross += rmdAnnual;
+      addTo(distributionsByPerson, acc.ownerId, rmdAnnual);
     }
 
     // Insurance benefits, each only in its own analysis.
@@ -1589,6 +1613,27 @@ export function projectScenario(
       stateOrdinaryGross = 0;
     }
 
+    // State retirement exclusion: what the state leaves out of this year's
+    // pensions and tax-deferred distributions, per person. `extra` is more
+    // tax-deferred money taken this year (top-ups, the estate's cash-out),
+    // counted for the main person (or the survivor).
+    const exclusionHolder =
+      livingIds.find((id) => id === primaryPerson(household).id) ?? livingIds[0];
+    let topUpDistributions = 0;
+    const retirementExcluded = (agi: number, extra: number, withoutConversions: boolean) => {
+      if (!retirementExclusionRule) return 0;
+      const people: RetirementIncomeByPerson[] = household.people.map((p) => ({
+        age: ages[p.id],
+        pension: pensionByPerson[p.id] ?? 0,
+        distributions:
+          (distributionsByPerson[p.id] ?? 0) +
+          (withoutConversions ? 0 : (convertedByPerson[p.id] ?? 0)) +
+          (p.id === exclusionHolder ? topUpDistributions + extra : 0),
+        socialSecurity: socialSecurityByPerson[p.id] ?? 0,
+      }));
+      return stateRetirementExclusion(retirementExclusionRule, people, agi, fs);
+    };
+
     // 5) Deductions, taxable income, federal + state tax (incl. capital gains).
     //    Wrapped so the same math can price the year without its conversion
     //    when the conversion pays its own tax (see 5b).
@@ -1597,6 +1642,8 @@ export function projectScenario(
       stateOrdinaryGross: number,
       capitalGainsIncome: number,
       earlyDistributions: number,
+      extraDistributions = 0,
+      withoutConversions = false,
     ) => {
       // Social Security's taxable part rides on everything else on the
       // return, gains included (provisional income).
@@ -1691,9 +1738,21 @@ export function projectScenario(
             total: stateDeduction,
           }
         : { standard: 0, personalExemption: 0, oneTimeDepreciation: 0, total: 0 };
-      const stateGrossTaxableIncome = stateOrdinaryGross;
+      // Pensions and retirement distributions the state leaves out.
+      const stateRetirementExclusion =
+        stateOrdinaryGross > 0
+          ? Math.min(
+              stateOrdinaryGross,
+              retirementExcluded(
+                federalOrdinaryGross + capitalGainsIncome,
+                extraDistributions,
+                withoutConversions,
+              ),
+            )
+          : 0;
+      const stateGrossTaxableIncome = stateOrdinaryGross - stateRetirementExclusion;
       const stateTaxableIncome = state.hasIncomeTax
-        ? Math.max(0, stateOrdinaryGross - stateDeduction)
+        ? Math.max(0, stateGrossTaxableIncome - stateDeduction)
         : 0;
       const stateBrackets = forFiling(state.brackets, fs, "state brackets");
       const stateOrdinaryTax =
@@ -1729,6 +1788,7 @@ export function projectScenario(
         earlyWithdrawalPenalty,
         federalAnnualTax,
         stateDeductions,
+        stateRetirementExclusion,
         stateGrossTaxableIncome,
         stateTaxableIncome,
         stateTaxByBracket,
@@ -1799,7 +1859,7 @@ export function projectScenario(
       const st = stateTaxesOrdinary ? stateOrdinaryGross + extraOrdinary : 0;
       const gains = capitalGainsIncome + extraGains;
       const early = earlyDistributions + extraEarly;
-      const taxes = taxForYear(fed, st, gains, early);
+      const taxes = taxForYear(fed, st, gains, early, extraOrdinary);
       if (conversionTaxPaidFrom !== "assets" || converted <= 0) {
         return { taxes, withheld: 0 };
       }
@@ -1808,6 +1868,8 @@ export function projectScenario(
         st > 0 ? Math.max(0, st - converted) : 0,
         gains,
         early,
+        extraOrdinary,
+        true,
       );
       const conversionTax = Math.max(0, taxes.annualTax - withoutConversion.annualTax);
       const share = convertedEarly / converted;
@@ -1819,7 +1881,7 @@ export function projectScenario(
         converted * share,
         (share * conversionTax) / (1 - rate * share),
       );
-      const penalized = taxForYear(fed, st, gains, early + earlyWithheld);
+      const penalized = taxForYear(fed, st, gains, early + earlyWithheld, extraOrdinary);
       return {
         taxes: penalized,
         withheld: Math.min(converted, conversionTax + rate * earlyWithheld),
@@ -1885,6 +1947,7 @@ export function projectScenario(
       }
       federalOrdinaryGross += plan.ordinary;
       if (stateTaxesOrdinary) stateOrdinaryGross += plan.ordinary;
+      topUpDistributions += plan.ordinary;
       capitalGainsIncome += plan.gains;
       earlyDistributions += plan.early;
       priced = priceYear(0, 0);
@@ -1906,6 +1969,7 @@ export function projectScenario(
       earlyWithdrawalPenalty,
       federalAnnualTax,
       stateDeductions,
+      stateRetirementExclusion: stateRetirementExcluded,
       stateGrossTaxableIncome,
       stateTaxableIncome,
       stateTaxByBracket,
@@ -1979,6 +2043,7 @@ export function projectScenario(
             stateTaxesOrdinary ? stateOrdinaryGross + liquidated : 0,
             capitalGainsIncome,
             earlyDistributions + conversionWithheldEarly,
+            liquidated,
           ).annualTax - annualTax
         : 0;
 
@@ -2014,6 +2079,7 @@ export function projectScenario(
       recaptureIncome,
       deductions,
       taxableIncome,
+      stateRetirementExclusion: stateRetirementExcluded,
       stateGrossTaxableIncome,
       stateDeductions,
       stateTaxableIncome,

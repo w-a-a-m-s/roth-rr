@@ -1,0 +1,176 @@
+{
+  "name": "State retirement exclusion: Alabama pension exempt, $6,000 of distributions at 65+",
+  "strategy": "manual",
+  "note": "The NC state-move plan in Alabama: the FRS pension is exempt (defined benefit), conversions and RMDs get only the $6,000 a person exclusion at 65+.",
+  "household": {
+    "filingStatus": "single",
+    "residenceState": "AL",
+    "expenses": [
+      {
+        "id": "exp-dtb9xuc",
+        "label": "All",
+        "amount": 5208,
+        "frequency": "monthly",
+        "growthRate": 0.02
+      }
+    ],
+    "people": [
+      {
+        "id": "p-l37kbqn",
+        "name": "Retiree",
+        "birthYear": 1960,
+        "retirementYear": 2030
+      }
+    ],
+    "accounts": [
+      {
+        "id": "acc-w00jaye",
+        "label": "DROP",
+        "ownerId": "p-l37kbqn",
+        "kind": "retirementTaxable",
+        "balance": 363841,
+        "growthRate": 0.06,
+        "retirementType": "drop",
+        "deposits": []
+      },
+      {
+        "id": "acc-5elbal0",
+        "label": "Nationwide 457",
+        "ownerId": "p-l37kbqn",
+        "kind": "retirementTaxable",
+        "balance": 134902,
+        "growthRate": 0.06,
+        "retirementType": "457b",
+        "deposits": [
+          {
+            "id": "dep-edzsvz1",
+            "label": "Quarterly 2800 as monthly",
+            "amount": 933.33,
+            "frequency": "monthly",
+            "startYear": 2026,
+            "endYear": 2029
+          }
+        ]
+      },
+      {
+        "id": "acc-s66vcg7",
+        "label": "Mission Square Roth IRA",
+        "ownerId": "p-l37kbqn",
+        "kind": "rothTaxFree",
+        "balance": 27539,
+        "growthRate": 0.08,
+        "deposits": [
+          {
+            "id": "dep-zjodxmv",
+            "label": "300 biweekly as monthly",
+            "amount": 650,
+            "frequency": "monthly",
+            "startYear": 2026,
+            "endYear": 2029
+          }
+        ]
+      }
+    ],
+    "incomes": [
+      {
+        "id": "inc-tpqoz3g",
+        "label": "FRS Pension",
+        "ownerId": "p-l37kbqn",
+        "kind": "pension",
+        "monthlyAmount": 3353,
+        "growthRate": 0.02,
+        "taxability": "full",
+        "startYear": 2030
+      },
+      {
+        "id": "inc-sy0p0x6",
+        "label": "Social Security",
+        "ownerId": "p-l37kbqn",
+        "kind": "socialSecurity",
+        "monthlyAmount": 3078,
+        "growthRate": 0.02,
+        "taxability": "full",
+        "startYear": 2030
+      },
+      {
+        "id": "inc-jyfh6du",
+        "label": "Rental income",
+        "ownerId": "p-l37kbqn",
+        "kind": "other",
+        "monthlyAmount": 554,
+        "growthRate": 0.02,
+        "taxability": "full",
+        "startYear": 2030
+      }
+    ],
+    "realEstate": [],
+    "realEstateProfessional": false,
+    "deletedPeople": [],
+    "deletedAccounts": [],
+    "deletedIncomes": [],
+    "deletedRealEstate": [],
+    "deletedExpenses": [],
+    "assumptions": {
+      "expenseGrowth": 0.02,
+      "finalAge": 90,
+      "leftoverInvestment": "moneyMarket"
+    },
+    "optimizer": {
+      "strategy": "manual",
+      "manualSchedule": [
+        40000,
+        40000,
+        40000,
+        40000,
+        40000
+      ],
+      "targetBracketRate": 0.22,
+      "allowOverConvertible": false
+    },
+    "includeMedicarePremiums": true,
+    "medicareExpense": "irmaaOnly",
+    "deletedBusinesses": [],
+    "deletedInsurance": [],
+    "insurance": [],
+    "mortgages": [],
+    "deletedMortgages": [],
+    "businesses": [],
+    "longTermCare": {
+      "who": "one",
+      "personId": "p-l37kbqn",
+      "careType": "home",
+      "inflation": 0.03,
+      "periods": [
+        {
+          "personId": "p-l37kbqn",
+          "startAge": 75,
+          "years": 10,
+          "careType": "nursing"
+        }
+      ],
+      "rider": false
+    }
+  },
+  "commit": "05c3eed",
+  "commitDate": "2026-12-07T22:53:04+00:00",
+  "expected": {
+    "baseline": {
+      "taxesTotal": 440957.32,
+      "medicareTotal": 85218,
+      "afterTaxAssetsAtRmd": 686903.1,
+      "inheritanceFinal": 1851712.2
+    },
+    "roth": {
+      "taxesTotal": 409377.54,
+      "medicareTotal": 82302,
+      "afterTaxAssetsAtRmd": 733760.68,
+      "inheritanceFinal": 2247406.14
+    },
+    "deltas": {
+      "taxesTotal": -31579.78,
+      "medicareTotal": -2916,
+      "afterTaxAssetsAtRmd": 46857.58,
+      "inheritanceFinal": 395693.94
+    }
+  }
+}

@@ -252,6 +252,24 @@ fallback `year` lags the calendar year (same alarm as federal-tax).
 - **How `check` decides it's stale:** fails when the review date is more
   than 365 days old.
 
+## Dataset: state-retirement-exclusions (ships as a committed constant)
+
+- **What:** each state's pension and retirement distribution exclusion:
+  per person limits by age for pensions, for tax-deferred distributions
+  (draws, RMDs, conversions) and combined, plus Social Security offsets,
+  household caps and income phase-outs. Applied in `projectScenario`
+  (`stateRetirementExclusion`, row `stateRetirementExclusion`).
+- **Source:** each state's revenue department (retirement income guides).
+- **Where it lives:** `src/lib/config/stateRetirementExclusions.ts`. Not in
+  Mongo and not part of `state-income-tax`, so the live state tables don't
+  need re-applying when it changes.
+- **How to update (yearly):** re-check the limits (several are indexed or
+  phased in), edit the table, bump `STATE_RETIREMENT_EXCLUSIONS_REVIEWED_AT`,
+  run `npm test` (the Georgia and Alabama golden cases pin it; re-bless only
+  when a number moved on purpose), commit.
+- **How `check` decides it's stale:** fails when the review date is more
+  than 365 days old.
+
 ## Dataset: rmd (deferred, ships as a committed constant)
 
 - **What:** IRS Uniform Lifetime Table (age → applicable denominator).

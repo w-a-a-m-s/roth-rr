@@ -22,6 +22,10 @@ import {
   type Shield,
 } from "@/lib/config/creditorProtection";
 import { US_STATE_CODES, US_STATE_LABELS } from "@/lib/config/stateTax";
+import {
+  STATE_RETIREMENT_EXCLUSIONS,
+  STATE_RETIREMENT_EXCLUSIONS_REVIEWED_AT,
+} from "@/lib/config/stateRetirementExclusions";
 import { Select } from "@/components/ui/inputs";
 import { DualScroll } from "@/components/results/DualScroll";
 import { formatCurrency, formatPercent } from "@/lib/format";
@@ -155,9 +159,9 @@ export function StateMoveAnalysis({
       <EveryState household={household} refs={refs} comparison={comparison} fromState={fromState} onPick={(code) => setStateMove({ toState: code })} />
       <p className="m-0 max-w-[820px] px-1 text-[11.5px] leading-relaxed text-muted-2">
         State income tax uses each state&apos;s {refs.stateIncomeTax.year} brackets, deductions and
-        Social Security rule. Pension and retirement income exclusions (Illinois, Pennsylvania,
-        Mississippi and others exempt some or all of it) aren&apos;t modeled yet, so those states
-        can show more tax than they&apos;d really charge. Property, sales and estate taxes
+        Social Security rule, and its pension and retirement income exclusion (headline rules,
+        reviewed {STATE_RETIREMENT_EXCLUSIONS_REVIEWED_AT}). Exclusions only for a state&apos;s own
+        or federal pensions, and credits, aren&apos;t counted. Property, sales and estate taxes
         aren&apos;t included. Creditor protection is a general guide to each state&apos;s headline
         rules outside bankruptcy, last reviewed {CREDITOR_PROTECTION_REVIEWED_AT}; amounts are
         rounded and many rules depend on how long you&apos;ve held the asset and who the
@@ -282,6 +286,14 @@ function TaxTable({ result }: { result: StateMoveResult }) {
       <p className="m-0 text-[12px] text-muted">
         Difference is {to} minus {from}. Green is better for you: less tax, or more left over.
       </p>
+      <ul className="m-0 flex list-disc flex-col gap-0.5 pl-5 text-[12px] text-muted">
+        {[result.fromState, result.toState].map((code) => (
+          <li key={code}>
+            <span className="font-semibold text-foreground">{US_STATE_LABELS[code]} retirement income: </span>
+            {STATE_RETIREMENT_EXCLUSIONS[code]?.note ?? "No pension or retirement distribution exclusion."}
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

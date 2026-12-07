@@ -763,6 +763,16 @@ function buildSections(
   ];
 
   const stateDeductions: LineDef[] = [
+    ...(scenario.rows.some((r) => r.stateRetirementExclusion > 0)
+      ? [
+          {
+            key: "stateRetirementExclusion",
+            label: "Retirement income excluded",
+            unit: "yr",
+            value: (r: Row) => r.stateRetirementExclusion,
+          } satisfies LineDef,
+        ]
+      : []),
     {
       key: "stateGrossTaxable",
       label: "Ordinary taxable income",

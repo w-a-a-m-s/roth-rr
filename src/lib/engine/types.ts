@@ -149,7 +149,15 @@ export interface ProjectionRow {
   deductions: DeductionBreakdown;
   /** Federal ordinary taxable income after deductions (excludes gains). */
   taxableIncome: number;
-  /** State ordinary gross taxable income before state deductions (excludes gains). */
+  /**
+   * Pensions and retirement distributions the state leaves out of its taxable
+   * income (`config/stateRetirementExclusions.ts`).
+   */
+  stateRetirementExclusion: number;
+  /**
+   * State ordinary gross taxable income before state deductions, after the
+   * retirement exclusion (excludes gains).
+   */
   stateGrossTaxableIncome: number;
   stateDeductions: StateDeductionBreakdown;
   /** State ordinary taxable income after state deductions (excludes gains). */

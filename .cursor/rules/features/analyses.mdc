@@ -190,7 +190,8 @@ conversion schedule always comes from the plan's strategy as-is.
   ERISA plans (401(k), 403(b), TSP) and governmental plans (457(b), DROP)
   are protected in every state; IRA and Roth share the state's IRA rule and
   one cap; "limited" counts as exposed. "Every state at a glance" runs all
-  51 on demand. State pension exclusions aren't modeled (the tab says so).
+  51 on demand. Taxes include each state's retirement income exclusion (see
+  AGENTS.md); the Taxes card lists both states' rules.
 
 - **Lease vs finance**: not a projection. `CarAnalysis.tsx` edits
   `household.carDecision` and shows `compareCarOptions()`
