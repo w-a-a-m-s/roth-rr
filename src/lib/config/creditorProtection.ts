@@ -51,6 +51,8 @@ export interface StateCreditorProtection {
   /** Cash value of a permanent life insurance policy. */
   lifeCashValue: Shield;
   wages: WageShield;
+  /** A condition on the wage rule, when it has one. */
+  wagesNote?: string;
   /** Married couples can hold property as tenants by the entirety. */
   tenancyByEntirety: boolean;
 }
@@ -73,7 +75,7 @@ export const CREDITOR_PROTECTION: Record<UsStateCode, StateCreditorProtection> =
   CO: { homestead: cap(250_000, "$350,000 at 60+ or disabled"), ira: FULL, inheritedIra: false, annuity: limited("payments only"), lifeCashValue: cap(250_000), wages: "high", tenancyByEntirety: false },
   CT: { homestead: cap(250_000), ira: FULL, inheritedIra: false, annuity: limited("payments only"), lifeCashValue: cap(4_000), wages: "federal", tenancyByEntirety: false },
   DE: { homestead: cap(125_000), ira: FULL, inheritedIra: false, annuity: limited("payments up to $350 a month"), lifeCashValue: FULL, wages: "high", tenancyByEntirety: true },
-  FL: { homestead: unlimited("no dollar limit on up to 1/2 acre in town or 160 acres rural"), ira: FULL, inheritedIra: true, annuity: FULL, lifeCashValue: FULL, wages: "full", tenancyByEntirety: true },
+  FL: { homestead: unlimited("no dollar limit on up to 1/2 acre in town or 160 acres rural"), ira: FULL, inheritedIra: true, annuity: FULL, lifeCashValue: FULL, wages: "full", wagesNote: "head of family only", tenancyByEntirety: true },
   GA: { homestead: cap(21_500, "$43,000 married"), ira: FULL, inheritedIra: false, annuity: limited(SUPPORT), lifeCashValue: cap(2_000), wages: "federal", tenancyByEntirety: false },
   HI: { homestead: cap(20_000, "$30,000 head of family or 65+"), ira: FULL, inheritedIra: false, annuity: unlimited(FAMILY), lifeCashValue: unlimited(FAMILY), wages: "high", tenancyByEntirety: true },
   ID: { homestead: cap(175_000), ira: FULL, inheritedIra: true, annuity: limited("payments up to $1,250 a month"), lifeCashValue: FULL, wages: "federal", tenancyByEntirety: false },

@@ -358,7 +358,17 @@ const RULE_ROWS: { label: string; pick: (code: UsStateCode) => ReactNode }[] = [
   { label: "Inherited IRA", pick: (c) => (CREDITOR_PROTECTION[c].inheritedIra ? <span className={`font-semibold ${GREEN}`}>Protected by state law</span> : <span className="font-semibold text-danger">Not protected</span>) },
   { label: "Annuities", pick: (c) => <ShieldCell shield={CREDITOR_PROTECTION[c].annuity} /> },
   { label: "Life insurance cash value", pick: (c) => <ShieldCell shield={CREDITOR_PROTECTION[c].lifeCashValue} /> },
-  { label: "Wages", pick: (c) => WAGE_SHIELD_LABELS[CREDITOR_PROTECTION[c].wages] },
+  {
+    label: "Wages",
+    pick: (c) => (
+      <span>
+        {WAGE_SHIELD_LABELS[CREDITOR_PROTECTION[c].wages]}
+        {CREDITOR_PROTECTION[c].wagesNote ? (
+          <span className="block text-[11px] text-muted">{CREDITOR_PROTECTION[c].wagesNote}</span>
+        ) : null}
+      </span>
+    ),
+  },
   { label: "Tenancy by the entirety (married couples)", pick: (c) => (CREDITOR_PROTECTION[c].tenancyByEntirety ? "Yes" : "No") },
   { label: "401(k), 403(b), TSP, pensions, 457(b), Social Security", pick: () => <span className={`font-semibold ${GREEN}`}>Protected in full</span> },
 ];
