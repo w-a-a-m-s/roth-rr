@@ -513,7 +513,16 @@ export interface Assumptions {
    * (money market, the user's default), so only an explicit `none` stays out.
    */
   leftoverInvestment?: LeftoverInvestment | "none";
+  /**
+   * When the plan starts saving its leftover money: `planStart` (the first
+   * projection year, the default when missing) or `retirement` (the first
+   * retirement year in the household). Surpluses before it aren't saved.
+   */
+  leftoverStart?: LeftoverStart;
 }
+
+/** When the plan starts saving its leftover money (see `Assumptions`). */
+export type LeftoverStart = "planStart" | "retirement";
 
 /** Where the plan saves its yearly leftover money (see `Assumptions`). */
 export type LeftoverInvestment = "sp500" | "moneyMarket";

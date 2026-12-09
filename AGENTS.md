@@ -208,7 +208,11 @@ treats missing as not invested, so golden cases keep their numbers.
 `projectScenario`
 adds one after-tax account (`LEFTOVER_ACCOUNT_ID`, a brokerage account for
 the S&P 500 so Market history moves it, savings for the money market) and
-puts each positive surplus in it at year end, as basis. The S&P 500 pays
+puts each positive surplus in it at year end, as basis. It saves from the
+plan start, or from the first retirement year when
+`assumptions.leftoverStart` is `retirement` ("starts at" next to the
+Leftover money switch, user's request; `leftoverStartYear`). Missing is
+the plan start. The S&P 500 pays
 `LEFTOVER_SP500_DIVIDEND_YIELD` (2%) of its January balance as dividends,
 part of its 8% and reinvested: qualified dividends (row
 `qualifiedDividends`, inside `capitalGainsIncome`, so taxed at the long-term

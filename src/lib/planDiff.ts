@@ -186,6 +186,7 @@ const PROPERTY_LABELS: Record<string, string> = {
   investmentFixedRate: "Fixed return: investment accounts",
   historyStartYear: "Market history starts",
   leftoverInvestment: "Leftover money",
+  leftoverStart: "Leftover money starts",
   allowEarlyWithdrawals: "Withdrawals before 59½",
   hideOneTimeDepreciation: "Depreciation in the results",
   strategy: "Strategy",
@@ -441,6 +442,10 @@ function formatScalar(
     if (value === "sp500") return "S&P 500";
     if (value === "moneyMarket") return "Money market";
     if (value === "none") return "Not invested";
+  }
+  if (key === "leftoverStart") {
+    if (value === "planStart") return "Plan start";
+    if (value === "retirement") return "Retirement";
   }
   if (key === "taxability") {
     if (value === "full") return "Fully taxable";

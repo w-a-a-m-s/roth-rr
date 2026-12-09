@@ -258,6 +258,16 @@ export function strategyStartYear(household: Household): number {
 }
 
 /**
+ * First calendar year the plan saves its leftover money: the plan start, or
+ * the first retirement year when `assumptions.leftoverStart` is `retirement`.
+ */
+export function leftoverStartYear(household: Household): number {
+  const planStart = projectionStartYear(household);
+  if (household.assumptions?.leftoverStart !== "retirement") return planStart;
+  return Math.max(planStart, retirementStartYear(household));
+}
+
+/**
  * The account the plan's leftover money is saved in, when the plan invests
  * it (`assumptions.leftoverInvestment`): a brokerage account for the S&P 500
  * (so Market history mode moves it too), savings for the money market.
@@ -863,6 +873,7 @@ export function projectScenario(
   const planAccounts = contributionAccounts(household);
   // Leftover money: each year's surplus is saved into one after-tax account.
   const leftover = leftoverAccount(household);
+  const leftoverFrom = leftoverStartYear(household);
   const accounts = [
     ...planAccounts,
     ...(implicitRoth ? [implicitRoth] : []),
@@ -2003,9 +2014,10 @@ export function projectScenario(
     }
 
     // 6b) Leftover money: a year's surplus is saved at year end, so it
-    //     starts growing next year. A short year drew it in 5c.
+    //     starts growing next year. A short year drew it in 5c. Years
+    //     before the leftover start (`leftoverStart`) don't save it.
     const surplus = netMonthlyIncome - monthlyExpenses - monthlyDeposits;
-    if (leftover && surplus > 0) {
+    if (leftover && surplus > 0 && calendarYear >= leftoverFrom) {
       balances[leftover.id] += surplus * 12;
       basisRemaining[leftover.id] = (basisRemaining[leftover.id] ?? 0) + surplus * 12;
     }

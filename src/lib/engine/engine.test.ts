@@ -2836,6 +2836,30 @@ describe("leftover money", () => {
     expect(rows[1].federalAnnualTax - plain[1].federalAnnualTax).toBeCloseTo(dividends * 0.15, 2);
   });
 
+  it("starts saving at retirement when the plan asks", () => {
+    // Plan starts in 2026, Pat retires in 2028: working years aren't saved.
+    const early = (leftoverStart?: "planStart" | "retirement"): Household => {
+      const h = saver("moneyMarket");
+      return {
+        ...h,
+        people: [{ ...h.people[0], retirementYear: 2028 }],
+        assumptions: { ...h.assumptions, startYear: 2026, leftoverStart },
+      };
+    };
+    const years = zeros(projectionYears(early()));
+    const fromStart = projectScenario(early(), years);
+    const fromRetirement = projectScenario(early("retirement"), years);
+    expect(fromStart[0].balances.__leftover__).toBeGreaterThan(0);
+    expect(fromRetirement[0].balances.__leftover__).toBe(0);
+    expect(fromRetirement[1].balances.__leftover__).toBe(0);
+    // 2028 (year 2) saves that year's surplus: no interest taxed yet, so a
+    // little more than the plan-start run's new money that year.
+    const added = fromStart[2].balances.__leftover__ - fromStart[1].balances.__leftover__ * 1.033;
+    expect(fromRetirement[2].balances.__leftover__).toBeGreaterThan(added);
+    expect(fromRetirement[2].balances.__leftover__).toBeLessThan(36_000);
+    expect(projectScenario(early("planStart"), years)).toEqual(fromStart);
+  });
+
   it("pays a withdrawal income out of the leftover money", () => {
     const drawing = (choice: Household["assumptions"]["leftoverInvestment"]): Household => {
       const h = saver(choice);
