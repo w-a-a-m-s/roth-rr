@@ -16,7 +16,7 @@ do not change income, expenses, withdrawals, or RMD rules.
 | ---- | ---- |
 | `even` | Convertible total (or `convertAmount`) spread across the pre-RMD window. |
 | `immediate` | Same target in year 1. Engine caps at that year's live pre-RMD balance. |
-| `fillBracket` | Each year, converts up to just under the top of `targetBracketRate` (12% / 22% / 24%; default 22%) and never past it. Starts from the room in the no-conversion projection, then re-projects with the schedule and settles each year onto the ceiling, since a conversion can phase out the senior deduction or make more Social Security taxable (overshoot), or be partly absorbed by unused deductions (undershoot). |
+| `fillBracket` | Each year, converts up to just under the top of `targetBracketRate` (12% / 22% / 24% / 32% / 35%; default 22%) and never past it. Starts from the room in the no-conversion projection, then re-projects with the schedule and settles each year onto the ceiling, since a conversion can phase out the senior deduction or make more Social Security taxable (overshoot), or be partly absorbed by unused deductions (undershoot). |
 | `irmaa` | Each year, up to `IRMAA_SAFETY_MARGIN` ($1,000, user's request) under the next IRMAA MAGI floor above that year's MAGI with no conversion. Re-projects with its own schedule like fill-bracket, so the Social Security a conversion makes taxable is counted. Top tier: no MAGI cap. |
 | `depleteByRmd` | Walk balances (grow, withdraw, convert `remaining / yearsLeft`, then deposits) so tax-deferred empties by RMD. |
 | `minTax` | Lowest lifetime income tax: federal + state paid over the plan, the same `taxesTotal` the results show as Lifetime taxes. Tax on tax-deferred money left at the end is not counted. Starts from the best of no conversion and every other strategy, then nudges each conversion year up or down (step halves to $500) keeping changes that lower that total. Ignores Medicare and inheritance size. |
@@ -141,8 +141,9 @@ schedule counts as set, so the Manual default never refills it. The button
 shows pressed while `isNoConversion` holds; picking any strategy brings
 conversions back.
 
-Fill-bracket is one row that reads Fill {12% / 22% / 24%} bracket. The dollar
-is the selected rate; all three rates are precomputed.
+Fill-bracket is one row that reads Fill {12% / 22% / 24% / 32% / 35%} bracket. The dollar
+is the selected rate; all five rates are precomputed. 37% isn't offered: it's
+the top bracket, so it has no ceiling to fill to.
 
 ## Persistence
 

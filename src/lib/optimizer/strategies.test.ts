@@ -101,7 +101,7 @@ describe("immediateSchedule", () => {
 
 describe("fillBracketSchedule", () => {
   /** Each conversion year's taxable income and its 22% ceiling, with the schedule. */
-  function filledYears(h: Household) {
+  function filledYears(h: Household, rate = 0.22) {
     const schedule = fillBracketSchedule(h);
     const rows = projectScenario(h, schedule);
     return rows.slice(0, conversionYears(h)).map((row) => {
@@ -115,7 +115,7 @@ describe("fillBracketSchedule", () => {
         conversion: row.conversion,
         taxableIncome: row.taxableIncome,
         topRate: row.federalTaxByBracket.filter((b) => b.tax > 0).at(-1)?.rate,
-        ceiling: bracketFillCeiling(brackets, 0.22),
+        ceiling: bracketFillCeiling(brackets, rate),
       };
     });
   }
@@ -158,6 +158,39 @@ describe("fillBracketSchedule", () => {
       expect(year.taxableIncome).toBeGreaterThan(year.ceiling - 1);
     }
   });
+
+  for (const rate of [0.32, 0.35] as const) {
+    it(`fills up to the top of the ${rate * 100}% bracket over a pension and Social Security`, () => {
+      const h = householdWithConvertible(5_000_000);
+      h.optimizer.strategy = "fillBracket";
+      h.optimizer.targetBracketRate = rate;
+      h.incomes = [
+        {
+          id: "pen",
+          label: "Pension",
+          ownerId: "p1",
+          kind: "pension",
+          monthlyAmount: 10_200,
+          growthRate: 0,
+          taxability: "full",
+        },
+        {
+          id: "ss",
+          label: "Social Security",
+          ownerId: "p1",
+          kind: "socialSecurity",
+          monthlyAmount: 3_950,
+          growthRate: 0,
+          taxability: "full",
+        },
+      ];
+      for (const year of filledYears(h, rate)) {
+        expect(year.topRate).toBe(rate);
+        expect(year.taxableIncome).toBeLessThan(year.ceiling);
+        expect(year.taxableIncome).toBeGreaterThan(year.ceiling - 1);
+      }
+    });
+  }
 
   it("converts nothing when income already exceeds the target bracket", () => {
     const h = householdWithConvertible(100_000);

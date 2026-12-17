@@ -13,9 +13,7 @@ import { buildConversionSchedule } from "@/lib/optimizer";
 export type StrategyScoreId =
   | "even"
   | "immediate"
-  | "fillBracket:0.12"
-  | "fillBracket:0.22"
-  | "fillBracket:0.24"
+  | `fillBracket:${FillBracketRate}`
   | "irmaa"
   | "depleteByRmd"
   | "minTax"

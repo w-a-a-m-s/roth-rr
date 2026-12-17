@@ -549,7 +549,7 @@ export type ConversionStrategy =
   | "minTax";
 
 /** Federal ordinary rates the fill-bracket strategy can target. */
-export const FILL_BRACKET_RATES = [0.12, 0.22, 0.24] as const;
+export const FILL_BRACKET_RATES = [0.12, 0.22, 0.24, 0.32, 0.35] as const;
 export type FillBracketRate = (typeof FILL_BRACKET_RATES)[number];
 
 /** What the Medicare Part B expense switch counts (`Household.medicareExpense`). */

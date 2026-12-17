@@ -71,6 +71,8 @@ describe("scoreConversionStrategies", () => {
       "fillBracket:0.12",
       "fillBracket:0.22",
       "fillBracket:0.24",
+      "fillBracket:0.32",
+      "fillBracket:0.35",
       "irmaa",
       "depleteByRmd",
       "minTax",

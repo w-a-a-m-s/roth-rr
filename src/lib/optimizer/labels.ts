@@ -29,7 +29,7 @@ export const STRATEGY_HELP: Record<ConversionStrategy, string> = {
   immediate:
     "Convert the full amount in the first year conversions are allowed (this year, with working years on). Later years convert nothing.",
   fillBracket:
-    "Each year, convert only enough to fill the selected federal tax bracket. Choose 12%, 22%, or 24%.",
+    "Each year, convert only enough to fill the selected federal tax bracket. Choose 12%, 22%, 24%, 32%, or 35%.",
   irmaa:
     "Each year, convert up to $1,000 under the next Medicare IRMAA income cliff, counting the Social Security a conversion makes taxable, so premiums stay in the current tier.",
   depleteByRmd:
